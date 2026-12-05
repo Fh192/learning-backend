@@ -27,7 +27,7 @@ CREATE UNIQUE INDEX users_lower_username_idx ON users (lower(username));
 
 CREATE TABLE user_roles (
     user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    ROLE TEXT NOT NULL CHECK (
+    role TEXT NOT NULL CHECK (
         ROLE IN ('user', 'seller', 'admin')
     ),
     PRIMARY KEY (user_id, ROLE)
