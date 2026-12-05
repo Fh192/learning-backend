@@ -14,7 +14,7 @@ CREATE INDEX idx_listings_name_trgm ON listings USING GIN (name gin_trgm_ops);
 -- Q4. Bitmap Index Scan | 490ms
 CREATE INDEX idx_listings_atts ON listings USING GIN (attrs jsonb_path_ops);
 
--- Q5. Bitmap Index Scan | 0.2s
+-- Q5. Bitmap Index Scan | 0.1ms
 CREATE INDEX idx_listings_seller_id ON listings (seller_id, status);
 
 -- Q6. Index Only | 0.06ms

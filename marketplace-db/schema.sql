@@ -27,7 +27,7 @@ CREATE UNIQUE INDEX users_lower_username_idx ON users (lower(username));
 
 CREATE TABLE user_roles (
     user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-    role TEXT NOT NULL CHECK (
+    ROLE TEXT NOT NULL CHECK (
         ROLE IN ('user', 'seller', 'admin')
     ),
     PRIMARY KEY (user_id, ROLE)
@@ -153,10 +153,12 @@ CREATE TABLE accounts (
 CREATE TABLE ledger_transactions (
     id UUID PRIMARY KEY DEFAULT uuidv7 (),
     type TEXT NOT NULL CHECK (
-        type IN 'deposit',
-        'payment',
-        'completion',
-        'refund'
+        type IN (
+            'deposit',
+            'payment',
+            'completion',
+            'refund'
+        )
     ),
     order_id UUID REFERENCES orders (id),
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP

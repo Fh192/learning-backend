@@ -1,6 +1,8 @@
 -- Q1. Seq Scan | 120ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT *
 FROM listings l
     LEFT JOIN games g ON l.game_id = g.id
@@ -12,8 +14,10 @@ ORDER BY l.price ASC
 LIMIT 20;
 
 -- Q2. Seq Scan | 125ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT *
 FROM listings l
     JOIN games g ON l.game_id = g.id
@@ -24,24 +28,30 @@ ORDER BY l.created_at DESC
 LIMIT 20;
 
 -- Q3. Seq Scan | 340ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT *
 FROM listings l
 WHERE
     l.name ILIKE '%dragon%';
 
 -- Q4. Seq Scan | 450ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT *
 FROM listings l
 WHERE
     l.attrs @> '{"region": "RU"}';
 
 -- Q5. Seq Scan | 65ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT *
 FROM listings l
     JOIN users u ON l.seller_id = u.id
@@ -50,8 +60,10 @@ WHERE
     AND l.status = 'active';
 
 -- Q6. Seq Scan | 20ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT o.id, o.status, o.unit_price * o.quantity AS price
 FROM orders o
     JOIN users u ON o.buyer_id = u.id
@@ -69,8 +81,10 @@ EXPLAIN ANALYZE SELECT * FROM listings l WHERE status = 'active';
 EXPLAIN ANALYZE SELECT * FROM listings l WHERE status = 'deleted';
 
 -- Seq Scan | 0.02ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT *
 FROM listings l
 WHERE
@@ -78,8 +92,10 @@ WHERE
 LIMIT 20;
 
 -- index only | 50ms
-EXPLAIN
-ANALYZE
+EXPLAIN (
+    ANALYZE,
+    BUFFERS
+)
 SELECT COUNT(*)
 FROM listings l
 WHERE
