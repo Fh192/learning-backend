@@ -199,8 +199,8 @@ FROM (VALUES
 ) AS d(username, amount, age)
 JOIN users u ON u.username = d.username;
 
-INSERT INTO ledger_transactions (id, order_id, created_at)
-SELECT id, NULL, created_at FROM seed_deposits;
+INSERT INTO ledger_transactions (id, type, order_id, created_at)
+SELECT id, 'deposit', NULL, created_at FROM seed_deposits;
 
 INSERT INTO ledger_entries (account_id, transaction_id, amount, created_at)
 SELECT a.id, d.id, -d.amount, d.created_at
@@ -263,8 +263,17 @@ FROM seed_ledger s
 JOIN orders o ON o.id = s.order_id
 ORDER BY s.tx_key;
 
-INSERT INTO ledger_transactions (id, order_id, created_at)
-SELECT id, order_id, created_at FROM seed_tx;
+INSERT INTO ledger_transactions (id, type, order_id, created_at)
+SELECT
+    id,
+    CASE split_part(tx_key, '-', 2)
+        WHEN 'pay' THEN 'payment'
+        WHEN 'complete' THEN 'completion'
+        WHEN 'refund' THEN 'refund'
+    END,
+    order_id,
+    created_at
+FROM seed_tx;
 
 INSERT INTO ledger_entries (account_id, transaction_id, amount, created_at)
 SELECT a.id, t.id, round(o.unit_price * o.quantity * s.share, 4), t.created_at
