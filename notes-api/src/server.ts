@@ -13,6 +13,7 @@ import { NotesService } from './services/notes/notes.service.ts'
 import { registerHealthRoutes } from './routes/health.ts'
 import { registerNotesRoutes } from './routes/notes.ts'
 import { pool } from './db/index.ts';
+import { once } from 'node:events';
 
 const isClusterMode = process.env.CLUSTER === 'true'
 
@@ -92,7 +93,6 @@ if (isClusterMode && cluster.isPrimary) {
 
         const timeout = setTimeout(() => {
             server.closeAllConnections()
-            pool.end()
             process.exit(exitCode)
         }, 10_000)
 
@@ -101,8 +101,9 @@ if (isClusterMode && cluster.isPrimary) {
 
             clearTimeout(timeout)
             process.exitCode = exitCode
-            pool.end()
         })
+
+        await once(server, 'close',).then(() => pool.end())
     }
 
     process.on('SIGTERM', handleShutdown).on('SIGINT', handleShutdown)
