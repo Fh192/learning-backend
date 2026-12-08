@@ -12,6 +12,7 @@ import { body } from './middleware/body.ts'
 import { NotesService } from './services/notes/notes.service.ts'
 import { registerHealthRoutes } from './routes/health.ts'
 import { registerNotesRoutes } from './routes/notes.ts'
+import { pool } from './db/index.ts';
 
 const isClusterMode = process.env.CLUSTER === 'true'
 
@@ -91,6 +92,7 @@ if (isClusterMode && cluster.isPrimary) {
 
         const timeout = setTimeout(() => {
             server.closeAllConnections()
+            pool.end()
             process.exit(exitCode)
         }, 10_000)
 
@@ -99,6 +101,7 @@ if (isClusterMode && cluster.isPrimary) {
 
             clearTimeout(timeout)
             process.exitCode = exitCode
+            pool.end()
         })
     }
 
