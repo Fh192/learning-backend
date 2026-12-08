@@ -7,11 +7,15 @@
   },
   "scripts": {
     "start": "node --watch --env-file=.env ./src/server.ts",
-    "kill-server": "kill -9 $(lsof -ti :3000)"
+    "kill-server": "kill -9 $(lsof -ti :3000)",
+    "migrate:create": "node-pg-migrate create -j ts",
+    "migrate:up": "node-pg-migrate up",
+    "migrate:down": "node-pg-migrate down"
   },
   "devDependencies": {
     "@types/node": "latest",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "node-pg-migrate": "^9.0.1"
   },
   "peerDependencies": {
     "typescript": "^7"
