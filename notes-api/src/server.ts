@@ -66,7 +66,6 @@ if (isClusterMode && cluster.isPrimary) {
 } else {
     const app = compose([respond, requestId, logger, errorHandler, cors, body, router.registerMiddleware()])
     const notesService = new NotesService()
-    notesService.init()
 
     registerHealthRoutes(router)
     registerNotesRoutes(router, notesService)
