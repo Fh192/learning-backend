@@ -10,9 +10,13 @@
     "kill-server": "kill -9 $(lsof -ti :3000)"
   },
   "devDependencies": {
-    "@types/node": "latest"
+    "@types/node": "latest",
+    "@types/pg": "^8.23.1"
   },
   "peerDependencies": {
     "typescript": "^7"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

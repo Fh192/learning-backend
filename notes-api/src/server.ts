@@ -12,6 +12,8 @@ import { body } from './middleware/body.ts'
 import { NotesService } from './services/notes/notes.service.ts'
 import { registerHealthRoutes } from './routes/health.ts'
 import { registerNotesRoutes } from './routes/notes.ts'
+import { pool } from './db/index.ts';
+import { once } from 'node:events';
 
 const isClusterMode = process.env.CLUSTER === 'true'
 
@@ -66,7 +68,6 @@ if (isClusterMode && cluster.isPrimary) {
 } else {
     const app = compose([respond, requestId, logger, errorHandler, cors, body, router.registerMiddleware()])
     const notesService = new NotesService()
-    notesService.init()
 
     registerHealthRoutes(router)
     registerNotesRoutes(router, notesService)
@@ -101,6 +102,8 @@ if (isClusterMode && cluster.isPrimary) {
             clearTimeout(timeout)
             process.exitCode = exitCode
         })
+
+        await once(server, 'close',).then(() => pool.end())
     }
 
     process.on('SIGTERM', handleShutdown).on('SIGINT', handleShutdown)

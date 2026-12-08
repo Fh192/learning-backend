@@ -1,86 +1,64 @@
-import { resolve } from "node:path"
-import { readJson, writeJson } from "../../utils/fs.ts"
-import type { CreateNoteDto, Note, UpdateNoteDto } from "./notes.dto.ts"
+import type { CreateNoteDto, Note, NoteRow, UpdateNoteDto } from "./notes.dto.ts"
+import { pool } from "../../db/index.ts"
+import { escapeLike } from "../../utils/escapeLike.ts"
 
 export class NotesService {
-    private notes: Note[] = []
-    private queue: Promise<void> = Promise.resolve()
-    private lastId: number = 0
-
-    private get filePath() {
-        return resolve(process.cwd(), process.env.DATA_FILE ?? './data/notes.json')
-    }
-
-    private async save() {
-        const run = this.queue.then(() => writeJson(this.filePath, JSON.stringify(this.notes)))
-        this.queue = run.catch(() => { })
-        return run
-    }
-
-    init() {
-        this.notes = readJson<Note[]>(this.filePath, [])
-        this.lastId = this.notes.at(-1)?.id ?? 0
+    private mapNotes(rows: NoteRow[]): Note[] {
+        return rows.map(({ created_at, updated_at, ...note }) => ({
+            ...note,
+            createdAt: created_at.toISOString(),
+            updatedAt: updated_at.toISOString()
+        }))
     }
 
     async getNotes(q?: string | null): Promise<Note[]> {
-        if (!q) return this.notes
-        return this.notes.filter(({ title }) => title.includes(q))
+        const { rows } = await pool.query<NoteRow>(`
+            SELECT * FROM notes
+            ${q ? 'WHERE title ILIKE $1' : ''}
+            ORDER BY id
+        `, q ? [`%${escapeLike(q)}%`] : [])
+
+        return this.mapNotes(rows)
     }
 
     async findNoteById(id: Note['id']): Promise<Note | undefined> {
-        return this.notes.find((n) => n.id === id)
+        const { rows } = await pool.query<NoteRow>(`
+            SELECT * FROM notes
+            WHERE id = $1
+        `, [id]);
+
+        return this.mapNotes(rows).at(0)
     }
 
-    async createNote(dto: CreateNoteDto): Promise<Note> {
-        const note: Note = {
-            id: ++this.lastId,
-            title: dto.title,
-            content: dto.content,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        }
+    async createNote(dto: CreateNoteDto): Promise<Note | undefined> {
+        const { rows } = await pool.query<NoteRow>(`
+           INSERT INTO notes (title, content)
+           VALUES ($1, $2)
+           RETURNING *
+        `, [dto.title, dto.content]);
 
-        this.notes.push(note)
-
-        await this.save()
-
-        return note
+        return this.mapNotes(rows).at(0)
     }
 
-    async updateNote(id: Note['id'], dto: UpdateNoteDto) {
-        const note = this.notes.find((n) => n.id === id)
+    async updateNote(id: Note['id'], dto: UpdateNoteDto): Promise<Note | undefined> {
+        const { rows } = await pool.query<NoteRow>(`
+            UPDATE notes
+            SET title = COALESCE($2, title), 
+                content = COALESCE($3, content),
+                updated_at = NOW()
+            WHERE id = $1
+            RETURNING *
+         `, [id, dto.title ?? null, dto.content ?? null]);
 
-        if (!note) {
-            return null
-        }
-
-        Object.assign(
-            note,
-            (['title', 'content'] as const).reduce<UpdateNoteDto>((obj, key) => {
-                if (dto[key] !== undefined) {
-                    obj[key] = dto[key]
-                }
-
-                return obj
-            }, {}),
-            { updatedAt: new Date().toISOString() }
-        )
-
-        await this.save()
-
-        return note
+        return this.mapNotes(rows).at(0)
     }
 
     async deleteNote(id: Note['id']) {
-        const noteIndex = this.notes.findIndex((note) => note.id === id)
+        const { rowCount } = await pool.query<NoteRow>(`
+            DELETE FROM notes
+            WHERE id = $1
+         `, [id]);
 
-        if (noteIndex === -1) {
-            return { success: false }
-        }
-
-        this.notes.splice(noteIndex, 1)
-        await this.save()
-
-        return { success: true }
+        return { success: Boolean(rowCount && rowCount > 0) }
     }
 }

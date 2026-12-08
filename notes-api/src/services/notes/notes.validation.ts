@@ -5,7 +5,7 @@ import type { CreateNoteDto, UpdateNoteDto } from "./notes.dto.ts"
 export const parseNoteId = (id: string | undefined): number => {
     const idNum = Number(id)
 
-    if (typeof idNum !== 'number' || Number.isNaN(idNum) || !Number.isFinite(idNum) || idNum <= 0) {
+    if (!Number.isSafeInteger(idNum) || idNum <= 0 || idNum > Math.pow(2, 31) - 1) {
         throw new UnprocessableEntityException('Invalid note id', ['id'])
     }
 
@@ -13,11 +13,11 @@ export const parseNoteId = (id: string | undefined): number => {
 }
 
 const validateTitle = (title: unknown): title is string => {
-    return typeof title === 'string' && title.length > 0 && title.length <= 10_000
+    return typeof title === 'string' && title.length > 0 && title.length <= 30
 }
 
 const validateContent = (content: unknown): content is string => {
-    return typeof content === 'string' && content.length > 0 && content.length <= 10_000
+    return typeof content === 'string' && content.length > 0 && content.length <= 500
 }
 
 export const parseCreateNote = (body: unknown): CreateNoteDto => {
