@@ -1,73 +1,46 @@
-import { BadRequestException, UnprocessableEntityException } from "../../errors.ts"
-import { isObject } from "../../utils/isObject.ts"
-import type { CreateNoteDto, UpdateNoteDto } from "./notes.dto.ts"
+import z from "zod"
+import { UnprocessableEntityException } from "../../errors.ts"
+
+export const noteQuerySchema = z.object({
+    isArchived: z.boolean().default(false),
+    search: z.string().trim().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(10),
+    offset: z.coerce.number().int().min(0).default(0)
+})
+
+export const noteIdSchema = z.object({
+    id: z.coerce.number().int().min(1).max(Math.pow(2, 31) - 1)
+})
 
 export const parseNoteId = (id: string | undefined): number => {
-    const idNum = Number(id)
+    const result = z.safeParse(noteIdSchema, { id })
 
-    if (!Number.isSafeInteger(idNum) || idNum <= 0 || idNum > Math.pow(2, 31) - 1) {
+    if (!result.success) {
         throw new UnprocessableEntityException('Invalid note id', ['id'])
     }
 
-    return idNum
+    return result.data.id
 }
 
-const validateTitle = (title: unknown): title is string => {
-    return typeof title === 'string' && title.length > 0 && title.length <= 30
-}
+export const createNoteSchema = z.object({
+    title: z.string().trim().min(1).max(30),
+    content: z.string().trim().min(1).max(500),
+})
 
-const validateContent = (content: unknown): content is string => {
-    return typeof content === 'string' && content.length > 0 && content.length <= 500
-}
+export const updateNoteSchema = z.object({
+    title: z.string().trim().min(1).max(30).optional(),
+    content: z.string().trim().min(1).max(500).optional(),
+    isArchived: z.boolean().default(false)
+}).superRefine((data, ctx) => {
+    const fields = ['title', 'content'] as const
 
-export const parseCreateNote = (body: unknown): CreateNoteDto => {
-    if (!isObject(body)) {
-        throw new BadRequestException()
+    if (fields.every(key => data[key] === undefined)) {
+        fields.forEach(key => {
+            ctx.addIssue({
+                code: 'custom',
+                path: [key]
+            })
+        })
     }
+})
 
-    const { title, content } = body
-    const details: string[] = []
-
-    if (!validateTitle(title)) {
-        details.push('title')
-    }
-
-    if (!validateContent(content)) {
-        details.push('content')
-    }
-
-    if (details.length) {
-        throw new UnprocessableEntityException(undefined, details)
-    }
-
-    return {
-        content: content as string,
-        title: title as string
-    }
-}
-
-export const parseUpdateNote = (body: unknown): UpdateNoteDto => {
-    if (!isObject(body) || !(Object.hasOwn(body, 'title') || Object.hasOwn(body, 'content'))) {
-        throw new BadRequestException()
-    }
-
-    const { title, content } = body
-    const details: string[] = []
-
-    if (title !== undefined && !validateContent(title)) {
-        details.push('title')
-    }
-
-    if (content !== undefined && !validateContent(content)) {
-        details.push('content')
-    }
-
-    if (details.length) {
-        throw new UnprocessableEntityException(undefined, details)
-    }
-
-    return {
-        content: content as string,
-        title: title as string
-    }
-}

@@ -1,64 +1,56 @@
-import type { CreateNoteDto, Note, NoteRow, UpdateNoteDto } from "./notes.dto.ts"
-import { pool } from "../../db/index.ts"
-import { escapeLike } from "../../utils/escapeLike.ts"
+import type { CreateNoteDto, NoteQueryParams, UpdateNoteDto } from "./notes.dto.ts"
+import { prisma } from "../../../prisma/index.ts"
+import type { NoteModel } from "../../generated/prisma/models.ts"
 
 export class NotesService {
-    private mapNotes(rows: NoteRow[]): Note[] {
-        return rows.map(({ created_at, updated_at, ...note }) => ({
-            ...note,
-            createdAt: created_at.toISOString(),
-            updatedAt: updated_at.toISOString()
-        }))
+    async getNotes(params: NoteQueryParams = {}): Promise<NoteModel[]> {
+        const notes = await prisma.note.findMany({
+            where: {
+                title: {
+                    contains: params.search
+                },
+                isArchived: {
+                    equals: params.isArchived ?? false
+                }
+            },
+            skip: params.offset ?? 0,
+            take: params.limit ?? 10,
+            orderBy: {
+                id: 'asc'
+            }
+        })
+
+        return notes
     }
 
-    async getNotes(q?: string | null): Promise<Note[]> {
-        const { rows } = await pool.query<NoteRow>(`
-            SELECT * FROM notes
-            ${q ? 'WHERE title ILIKE $1' : ''}
-            ORDER BY id
-        `, q ? [`%${escapeLike(q)}%`] : [])
+    async findNoteById(id: NoteModel['id']): Promise<NoteModel | null> {
+        const note = await prisma.note.findUnique({
+            where: { id }
+        })
 
-        return this.mapNotes(rows)
+        return note
     }
 
-    async findNoteById(id: Note['id']): Promise<Note | undefined> {
-        const { rows } = await pool.query<NoteRow>(`
-            SELECT * FROM notes
-            WHERE id = $1
-        `, [id]);
+    async createNote(dto: CreateNoteDto): Promise<NoteModel> {
+        const note = await prisma.note.create({
+            data: { ...dto }
+        })
 
-        return this.mapNotes(rows).at(0)
+        return note
     }
 
-    async createNote(dto: CreateNoteDto): Promise<Note | undefined> {
-        const { rows } = await pool.query<NoteRow>(`
-           INSERT INTO notes (title, content)
-           VALUES ($1, $2)
-           RETURNING *
-        `, [dto.title, dto.content]);
+    async updateNote(id: NoteModel['id'], dto: UpdateNoteDto): Promise<NoteModel> {
+        const note = await prisma.note.update({
+            data: { ...dto },
+            where: { id }
+        })
 
-        return this.mapNotes(rows).at(0)
+        return note
     }
 
-    async updateNote(id: Note['id'], dto: UpdateNoteDto): Promise<Note | undefined> {
-        const { rows } = await pool.query<NoteRow>(`
-            UPDATE notes
-            SET title = COALESCE($2, title), 
-                content = COALESCE($3, content),
-                updated_at = NOW()
-            WHERE id = $1
-            RETURNING *
-         `, [id, dto.title ?? null, dto.content ?? null]);
-
-        return this.mapNotes(rows).at(0)
-    }
-
-    async deleteNote(id: Note['id']) {
-        const { rowCount } = await pool.query<NoteRow>(`
-            DELETE FROM notes
-            WHERE id = $1
-         `, [id]);
-
-        return { success: Boolean(rowCount && rowCount > 0) }
+    async deleteNote(id: NoteModel['id']) {
+        await prisma.note.delete({
+            where: { id }
+        })
     }
 }

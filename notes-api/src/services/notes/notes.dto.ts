@@ -1,18 +1,11 @@
-export interface Note {
-    id: number,
-    title: string,
-    content: string,
-    createdAt: string,
-    updatedAt: string
+import type { NoteModel } from "../../generated/prisma/models"
+
+export interface NoteQueryParams {
+    isArchived?: NoteModel['isArchived']
+    search?: NoteModel['title']
+    limit?: number
+    offset?: number
 }
 
-export interface NoteRow {
-    id: number,
-    title: string,
-    content: string,
-    created_at: Date,
-    updated_at: Date
-}
-
-export type CreateNoteDto = Pick<Note, 'title' | 'content'>
-export type UpdateNoteDto = Partial<Pick<Note, 'title' | 'content'>>
+export type CreateNoteDto = Pick<NoteModel, 'title' | 'content'>
+export type UpdateNoteDto = Partial<Pick<NoteModel, 'title' | 'content' | 'isArchived'>>
