@@ -16,7 +16,7 @@ cp .env.example .env
 
 ```bash
 bun install --frozen-lockfile
-npx prisma migrate deploy --config prisma7.config.ts
+npm run migrate:up
 npx prisma generate --config prisma7.config.ts
 npm start
 ```
@@ -27,8 +27,9 @@ npm start
 
 | Команда | Действие |
 | ------- | -------- |
-| `npx prisma migrate dev --config prisma7.config.ts --name add-example-column` | Создать и применить миграцию после изменения схемы в локальной базе разработки |
-| `npx prisma migrate deploy --config prisma7.config.ts` | Применить ожидающие миграции |
+| `npm run migrate:create -- --name add-example-column` | Подготовить SQL новой миграции после изменения схемы для проверки перед применением |
+| `npm run migrate:dev -- --name add-example-column` | Создать и применить миграцию после изменения схемы в локальной базе разработки |
+| `npm run migrate:up` | Применить ожидающие миграции |
 | `npx prisma generate --config prisma7.config.ts` | Сгенерировать Prisma Client в `src/generated/prisma/` |
 
 После изменения `schema.prisma` заново сгенерируйте клиент.

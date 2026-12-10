@@ -7,7 +7,8 @@ export class NotesService {
         const notes = await prisma.note.findMany({
             where: {
                 title: {
-                    contains: params.search
+                    contains: params.search,
+                    mode: 'insensitive'
                 },
                 isArchived: {
                     equals: params.isArchived ?? false

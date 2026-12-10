@@ -2,7 +2,7 @@ import z from "zod"
 import { UnprocessableEntityException } from "../../errors.ts"
 
 export const noteQuerySchema = z.object({
-    isArchived: z.boolean().default(false),
+    isArchived: z.stringbool().default(false),
     search: z.string().trim().optional(),
     limit: z.coerce.number().int().min(1).max(100).default(10),
     offset: z.coerce.number().int().min(0).default(0)
@@ -30,9 +30,9 @@ export const createNoteSchema = z.object({
 export const updateNoteSchema = z.object({
     title: z.string().trim().min(1).max(30).optional(),
     content: z.string().trim().min(1).max(500).optional(),
-    isArchived: z.boolean().default(false)
+    isArchived: z.boolean().optional(),
 }).superRefine((data, ctx) => {
-    const fields = ['title', 'content'] as const
+    const fields = ['isArchived', 'title', 'content'] as const
 
     if (fields.every(key => data[key] === undefined)) {
         fields.forEach(key => {
