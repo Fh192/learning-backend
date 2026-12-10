@@ -8,19 +8,23 @@
   "scripts": {
     "start": "node --watch --env-file=.env ./src/server.ts",
     "kill-server": "kill -9 $(lsof -ti :3000)",
-    "migrate:create": "node-pg-migrate create -j ts",
-    "migrate:up": "node-pg-migrate up",
-    "migrate:down": "node-pg-migrate down"
+    "migrate:create": "prisma migrate dev --config prisma7.config.ts --create-only",
+    "migrate:dev": "prisma migrate dev --config prisma7.config.ts",
+    "migrate:up": "prisma migrate deploy --config prisma7.config.ts"
   },
   "devDependencies": {
     "@types/node": "latest",
     "@types/pg": "^8.23.1",
-    "node-pg-migrate": "^9.0.1"
+    "prisma": "7"
   },
   "peerDependencies": {
     "typescript": "^7"
   },
   "dependencies": {
-    "pg": "^8.23.1"
+    "@prisma/adapter-pg": "7",
+    "@prisma/client": "7",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   }
 }
