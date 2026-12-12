@@ -5,7 +5,7 @@ CREATE TYPE "membership_role" AS ENUM ('owner', 'admin', 'member');
 CREATE TYPE "task_status" AS ENUM ('todo', 'in_progress', 'done');
 
 -- CreateEnum
-CREATE TYPE "task_priority" AS ENUM ('low', 'medium', 'hight', 'urgent');
+CREATE TYPE "task_priority" AS ENUM ('low', 'medium', 'high', 'urgent');
 
 -- CreateTable
 CREATE TABLE "users" (
@@ -102,7 +102,7 @@ ALTER TABLE "tasks" ADD CONSTRAINT "tasks_project_id_fkey" FOREIGN KEY ("project
 ALTER TABLE "tasks" ADD CONSTRAINT "tasks_creator_id_fkey" FOREIGN KEY ("creator_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "tasks" ADD CONSTRAINT "tasks_assignee_id_fkey" FOREIGN KEY ("assignee_id") REFERENCES "users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "tasks" ADD CONSTRAINT "tasks_assignee_id_fkey" FOREIGN KEY ("assignee_id") REFERENCES "users"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "comments" ADD CONSTRAINT "comments_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "tasks"("id") ON DELETE CASCADE ON UPDATE CASCADE;

@@ -31,7 +31,7 @@ enum TaskStatus {
 enum TaskPriority {
   LOW    @map("low")
   MEDIUM @map("medium")
-  HIGH   @map("hight")
+  HIGH   @map("high")
   URGENT @map("urgent")
 
   @@map("task_priority")
@@ -95,7 +95,7 @@ model Task {
   creatorId   String       @map("creator_id") @db.Uuid
   creator     User         @relation("TaskCreator", fields: [creatorId], references: [id], onDelete: Restrict)
   assigneeId  String?      @map("assignee_id") @db.Uuid
-  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   title       String       @db.Text
   description String?      @db.Text
   status      TaskStatus   @default(TODO)
