@@ -6,12 +6,12 @@ import { TasksModule } from './modules/tasks/tasks.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
+import { APP_FILTER } from '@nestjs/core';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
 import { MailModule } from './mail/mail.module.js';
 import { AppService } from './app.service.js';
 import { AppController } from './app.controller.js';
+import { LoggingMiddleware } from './common/middleware/logging.middleware.js';
 
 @Module({
   imports: [
@@ -31,7 +31,7 @@ import { AppController } from './app.controller.js';
     MailModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: async (configService: ConfigService) => ({
+      useFactory: (configService: ConfigService) => ({
         host: configService.getOrThrow('SMTP_HOST'),
         // ...
       }),
@@ -39,10 +39,6 @@ import { AppController } from './app.controller.js';
   ],
   controllers: [AppController],
   providers: [
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: LoggingInterceptor
-    },
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter
@@ -52,6 +48,6 @@ import { AppController } from './app.controller.js';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes('*')
+    consumer.apply(RequestIdMiddleware, LoggingMiddleware).forRoutes('*')
   }
 }

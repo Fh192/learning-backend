@@ -1,7 +1,9 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { AppService } from './app.service.js';
+import { IsBoolean } from 'class-validator';
 
 class Dto {
+  @IsBoolean()
   hello: boolean
 }
 
