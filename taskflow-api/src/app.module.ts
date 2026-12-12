@@ -12,6 +12,7 @@ import { MailModule } from './mail/mail.module.js';
 import { AppService } from './app.service.js';
 import { AppController } from './app.controller.js';
 import { LoggingMiddleware } from './common/middleware/logging.middleware.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
   imports: [
@@ -35,7 +36,8 @@ import { LoggingMiddleware } from './common/middleware/logging.middleware.js';
         host: configService.getOrThrow('SMTP_HOST'),
         // ...
       }),
-    })
+    }),
+    PrismaModule
   ],
   controllers: [AppController],
   providers: [
