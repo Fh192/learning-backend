@@ -41,7 +41,7 @@ export class TasksService {
       priority: query.priority
     }
 
-    if (query.dueDateFrom && query.dueDateTo && new Date(query.dueDateTo) > new Date(query.dueDateFrom)) {
+    if (query.dueDateFrom && query.dueDateTo && new Date(query.dueDateFrom) > new Date(query.dueDateTo)) {
       throw new BadRequestException('dueDateFrom must be earlier than or equal to dueDateTo')
     }
 
@@ -59,7 +59,7 @@ export class TasksService {
       }
     }
 
-    this.prisma.task.findMany({
+    return this.prisma.task.findMany({
       where,
       skip: (pagination.page - 1) * pagination.limit,
       take: pagination.limit,
@@ -126,10 +126,8 @@ export class TasksService {
   }
 
   async delete(id: string) {
-    await this.prisma.task.delete({
+    return this.prisma.task.delete({
       where: { id },
     });
-
-    return { success: true };
   }
 }

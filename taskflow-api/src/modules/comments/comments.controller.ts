@@ -41,7 +41,7 @@ export class CommentsController {
   }
 
   @Delete(':id')
-  @HttpCode(201)
+  @HttpCode(204)
   delete(@Param() { id }: IdParamDto) {
     return this.commentsService.delete(id);
   }

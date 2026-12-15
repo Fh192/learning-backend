@@ -15,7 +15,7 @@ import { IdParamDto } from '../../common/dto/id-param.dto.js';
 
 @Controller('workspaces')
 export class WorkspacesController {
-  constructor(private readonly workspacesService: WorkspacesService) {}
+  constructor(private readonly workspacesService: WorkspacesService) { }
 
   @Get(':id')
   findOne(@Param() { id }: IdParamDto) {
@@ -33,7 +33,7 @@ export class WorkspacesController {
   }
 
   @Delete(':id')
-  @HttpCode(201)
+  @HttpCode(204)
   delete(@Param() { id }: IdParamDto) {
     return this.workspacesService.delete(id);
   }

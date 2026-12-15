@@ -8,7 +8,7 @@ import { CreateMembershipDto } from './dto/create-membership.dto.js';
 export class MembershipController {
   constructor(private readonly membershipService: MembershipService) { }
 
-  @Get()
+  @Get('workspaces/:workspaceId/members')
   findAll(@Param() { workspaceId }: WorkspaceParamsDto) {
     return this.membershipService.findAll(workspaceId)
   }
@@ -35,7 +35,7 @@ export class MembershipController {
   }
 
   @Delete('workspaces/:workspaceId/members/:userId')
-  @HttpCode(201)
+  @HttpCode(204)
   delete(@Param() { workspaceId, userId }: MembershipParamsDto) {
     return this.membershipService.delete(workspaceId, userId)
   }

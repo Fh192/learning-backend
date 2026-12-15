@@ -29,7 +29,10 @@ export class CommentsService {
       ...(pagination.cursor && {
         cursor: { id: pagination.cursor },
         skip: 1
-      })
+      }),
+      orderBy: {
+        id: 'asc'
+      }
     })
 
     const hasNextPage = comments.length > pagination.limit
@@ -81,10 +84,8 @@ export class CommentsService {
   }
 
   async delete(id: string) {
-    await this.prisma.comment.delete({
+    return this.prisma.comment.delete({
       where: { id },
     });
-
-    return { success: true };
   }
 }

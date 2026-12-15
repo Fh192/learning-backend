@@ -25,7 +25,7 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @HttpCode(201)
+  @HttpCode(204)
   delete(@Param() { id }: IdParamDto) {
     return this.usersService.delete(id)
   }

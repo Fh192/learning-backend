@@ -7,5 +7,5 @@ export class CreateMembershipDto {
 
     @ValidateIf((_, value) => value !== undefined)
     @IsEnum(MembershipRole)
-    role: MembershipRole
+    role?: MembershipRole
 }

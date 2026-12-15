@@ -5,7 +5,7 @@ import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 
 @Injectable()
 export class WorkspacesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async findOne(id: string) {
     return this.prisma.workspace.findUniqueOrThrow({
@@ -25,10 +25,8 @@ export class WorkspacesService {
   }
 
   async delete(id: string) {
-    await this.prisma.workspace.delete({
+    return this.prisma.workspace.delete({
       where: { id },
     });
-
-    return { success: true };
   }
 }

@@ -38,7 +38,7 @@ export class MembershipService {
   }
 
   async delete(workspaceId: string, userId: string) {
-    await this.prisma.membership.delete({
+    return this.prisma.membership.delete({
       where: {
         userId_workspaceId: {
           workspaceId,
@@ -46,7 +46,5 @@ export class MembershipService {
         }
       }
     })
-
-    return { success: true }
   }
 }

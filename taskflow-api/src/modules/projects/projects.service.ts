@@ -5,7 +5,7 @@ import { UpdateProjectDto } from './dto/update-project.dto.js';
 
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async findOne(id: string) {
     return this.prisma.project.findUniqueOrThrow({
@@ -25,10 +25,8 @@ export class ProjectsService {
   }
 
   async delete(id: string) {
-    await this.prisma.project.delete({
+    return this.prisma.project.delete({
       where: { id },
     });
-
-    return { success: true };
   }
 }

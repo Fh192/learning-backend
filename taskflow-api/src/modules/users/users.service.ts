@@ -25,10 +25,8 @@ export class UsersService {
     }
 
     async delete(id: string) {
-        await this.prisma.user.delete({
+        return this.prisma.user.delete({
             where: { id },
         })
-
-        return { success: true }
     }
 }
