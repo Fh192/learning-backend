@@ -3,16 +3,18 @@ import { UsersModule } from './modules/users/users.module.js';
 import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
 import { TasksModule } from './modules/tasks/tasks.module.js';
+import { CommentsModule } from './modules/comments/comments.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { APP_FILTER } from '@nestjs/core';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
-import { MailModule } from './mail/mail.module.js';
+import { MailModule } from './modules/mail/mail.module.js';
 import { AppService } from './app.service.js';
 import { AppController } from './app.controller.js';
 import { LoggingMiddleware } from './common/middleware/logging.middleware.js';
-import { PrismaModule } from './prisma/prisma.module.js';
+import { PrismaModule } from './modules/prisma/prisma.module.js';
+import { MembershipModule } from './modules/membership/membership.module.js';
 
 @Module({
   imports: [
@@ -20,6 +22,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     WorkspacesModule,
     ProjectsModule,
     TasksModule,
+    CommentsModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
@@ -37,7 +40,8 @@ import { PrismaModule } from './prisma/prisma.module.js';
         // ...
       }),
     }),
-    PrismaModule
+    PrismaModule,
+    MembershipModule
   ],
   controllers: [AppController],
   providers: [
