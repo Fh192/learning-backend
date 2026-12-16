@@ -11,7 +11,10 @@ export class CommentsService {
 
   async findOne(id: string) {
     return this.prisma.comment.findUniqueOrThrow({
-      where: { id },
+      where: {
+        id,
+        task: { deletedAt: null }
+      },
     });
   }
 

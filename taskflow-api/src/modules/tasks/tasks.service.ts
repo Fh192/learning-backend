@@ -55,8 +55,8 @@ export class TasksService {
 
     if (query.dueDateFrom || query.dueDateTo) {
       where.dueDate = {
-        ...(query.dueDateFrom ? { gte: query.dueDateFrom } : {}),
-        ...(query.dueDateTo ? { lte: query.dueDateTo } : {}),
+        ...(query.dueDateFrom ? { gte: new Date(query.dueDateFrom) } : {}),
+        ...(query.dueDateTo ? { lte: new Date(query.dueDateTo) } : {}),
       }
     }
 

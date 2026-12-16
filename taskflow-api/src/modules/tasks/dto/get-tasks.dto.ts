@@ -2,7 +2,7 @@ import { IsBoolean, IsDateString, IsEnum, IsInt, IsOptional, IsString, IsUUID, M
 import { TaskPriority, TaskStatus } from "../../../generated/prisma/enums.js";
 import { SortOrder } from "../../../generated/prisma/internal/prismaNamespace.js";
 import { OffsetPaginationDto } from "../../../common/dto/pagination.dto.js";
-import { Type } from "class-transformer";
+import { Transform, Type } from "class-transformer";
 
 export enum GetTasksSortBy {
     CREATED_AT = 'createdAt',
@@ -48,7 +48,11 @@ export class GetTasksDto extends OffsetPaginationDto {
 
     @IsOptional()
     @IsBoolean()
-    @Type(() => Boolean)
+    @Transform(({ value }) => {
+        if (value === 'true') return true
+        if (value === 'false') return false
+        return value
+    })
     deleted?: boolean
 
     @IsOptional()

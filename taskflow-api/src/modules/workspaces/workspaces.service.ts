@@ -18,7 +18,7 @@ export class WorkspacesService {
   async create(data: CreateWorkspaceDto) {
     return this.prisma.workspace.create({
       data: {
-        ...data,
+        name: data.name,
         memberships: {
           create: {
             userId: data.ownerId,
