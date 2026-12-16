@@ -1,4 +1,4 @@
-import { IsEnum, IsUUID, ValidateIf } from "class-validator"
+import { IsEnum, IsNotIn, IsUUID, ValidateIf } from "class-validator"
 import { MembershipRole } from "../../../generated/prisma/enums.js"
 
 export class CreateMembershipDto {
@@ -7,5 +7,6 @@ export class CreateMembershipDto {
 
     @ValidateIf((_, value) => value !== undefined)
     @IsEnum(MembershipRole)
-    role?: MembershipRole
+    @IsNotIn([MembershipRole.OWNER])
+    role?: Exclude<MembershipRole, 'OWNER'>
 }

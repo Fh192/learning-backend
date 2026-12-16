@@ -12,6 +12,7 @@ import { WorkspacesService } from './workspaces.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { IdParamDto } from '../../common/dto/id-param.dto.js';
+import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 
 @Controller('workspaces')
 export class WorkspacesController {
@@ -36,5 +37,14 @@ export class WorkspacesController {
   @HttpCode(204)
   delete(@Param() { id }: IdParamDto) {
     return this.workspacesService.delete(id);
+  }
+
+  @Post(':id/transfer-ownership')
+  @HttpCode(204)
+  transferOwnership(
+    @Param() { id }: IdParamDto,
+    @Body() dto: TransferOwnershipDto
+  ) {
+    return this.workspacesService.transferOwnership(id, dto)
   }
 }

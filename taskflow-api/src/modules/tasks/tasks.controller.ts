@@ -44,4 +44,10 @@ export class TasksController {
   delete(@Param() { id }: IdParamDto) {
     return this.tasksService.delete(id);
   }
+
+  @Post(':id')
+  @HttpCode(204)
+  restore(@Param() { id }: IdParamDto) {
+    return this.tasksService.restore(id);
+  }
 }

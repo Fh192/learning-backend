@@ -105,6 +105,7 @@ model Task {
   dueDate     DateTime?    @map("due_date") @db.Date
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz
   comments    Comment[]
 
   @@index([projectId, createdAt])

@@ -1,7 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
+import { MembershipRole } from '../../generated/prisma/enums.js';
+import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 
 @Injectable()
 export class WorkspacesService {
@@ -14,7 +16,17 @@ export class WorkspacesService {
   }
 
   async create(data: CreateWorkspaceDto) {
-    return this.prisma.workspace.create({ data });
+    return this.prisma.workspace.create({
+      data: {
+        ...data,
+        memberships: {
+          create: {
+            userId: data.ownerId,
+            role: MembershipRole.OWNER
+          }
+        }
+      }
+    });
   }
 
   async update(id: string, data: UpdateWorkspaceDto) {
@@ -28,5 +40,41 @@ export class WorkspacesService {
     return this.prisma.workspace.delete({
       where: { id },
     });
+  }
+
+  async transferOwnership(workspaceId: string, data: TransferOwnershipDto) {
+    if (data.currentOwnerId === data.newOwnerId) {
+      throw new ConflictException('newOwnerId must be different from currentOwnerId')
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.membership.update({
+        where: {
+          userId_workspaceId: {
+            workspaceId,
+            userId: data.currentOwnerId
+          },
+          role: MembershipRole.OWNER
+        },
+        data: {
+          role: MembershipRole.ADMIN
+        }
+      })
+
+      await tx.membership.update({
+        where: {
+          userId_workspaceId: {
+            workspaceId,
+            userId: data.newOwnerId
+          },
+          role: {
+            not: MembershipRole.OWNER
+          }
+        },
+        data: {
+          role: MembershipRole.OWNER
+        }
+      })
+    })
   }
 }

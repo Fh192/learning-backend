@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { UpdateCommentDto } from './dto/update-comment.dto.js';
@@ -23,7 +23,8 @@ export class CommentsService {
 
     const comments = await this.prisma.comment.findMany({
       where: {
-        taskId: query.taskId
+        taskId: query.taskId,
+        task: { deletedAt: null }
       },
       take: pagination.limit + 1,
       ...(pagination.cursor && {
@@ -32,7 +33,7 @@ export class CommentsService {
       }),
       orderBy: {
         id: 'asc'
-      }
+      },
     })
 
     const hasNextPage = comments.length > pagination.limit
@@ -65,7 +66,8 @@ export class CommentsService {
         }
       },
       select: {
-        id: true
+        id: true,
+        deletedAt: true
       }
     })
 
@@ -73,19 +75,33 @@ export class CommentsService {
       throw new ForbiddenException()
     }
 
+    if (accessibleTask.deletedAt) {
+      throw new NotFoundException()
+    }
+
     return this.prisma.comment.create({ data });
   }
 
   async update(id: string, data: UpdateCommentDto) {
     return await this.prisma.comment.update({
-      where: { id },
+      where: {
+        id,
+        task: {
+          deletedAt: null
+        }
+      },
       data,
     });
   }
 
   async delete(id: string) {
     return this.prisma.comment.delete({
-      where: { id },
+      where: {
+        id,
+        task: {
+          deletedAt: null
+        }
+      },
     });
   }
 }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CreateMembershipDto } from './dto/create-membership.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateMembershipRoleDto } from './dto/update-membership-role.dto.js';
+import { MembershipRole } from '../../generated/prisma/enums.js';
 
 @Injectable()
 export class MembershipService {
@@ -32,6 +33,9 @@ export class MembershipService {
         userId_workspaceId: {
           workspaceId,
           userId,
+        },
+        role: {
+          not: MembershipRole.OWNER
         }
       },
     })
@@ -43,6 +47,9 @@ export class MembershipService {
         userId_workspaceId: {
           workspaceId,
           userId,
+        },
+        role: {
+          not: MembershipRole.OWNER
         }
       }
     })

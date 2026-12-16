@@ -38,7 +38,8 @@ export class TasksService {
       creatorId: query.creatorId,
       projectId: query.projectId,
       status: query.status,
-      priority: query.priority
+      priority: query.priority,
+      deletedAt: query.deleted ? { not: null } : null
     }
 
     if (query.dueDateFrom && query.dueDateTo && new Date(query.dueDateFrom) > new Date(query.dueDateTo)) {
@@ -74,7 +75,10 @@ export class TasksService {
 
   async findOne(id: string) {
     return this.prisma.task.findUniqueOrThrow({
-      where: { id },
+      where: {
+        id,
+        deletedAt: null
+      },
     });
   }
 
@@ -120,14 +124,31 @@ export class TasksService {
     }
 
     return await this.prisma.task.update({
-      where: { id },
+      where: {
+        id,
+        deletedAt: null
+      },
       data,
     });
   }
 
   async delete(id: string) {
-    return this.prisma.task.delete({
-      where: { id },
+    return this.prisma.task.update({
+      where: {
+        id,
+        deletedAt: null
+      },
+      data: { deletedAt: new Date() }
+    });
+  }
+
+  async restore(id: string) {
+    return this.prisma.task.update({
+      where: {
+        id,
+        deletedAt: { not: null }
+      },
+      data: { deletedAt: null }
     });
   }
 }
