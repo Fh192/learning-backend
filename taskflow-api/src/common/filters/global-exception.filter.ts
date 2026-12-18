@@ -1,6 +1,7 @@
 import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { getRequestId } from '../request-context.js';
+import { PrismaExceptionMapper } from '../mappers/prisma-exception-mapper.js';
 
 const extractDetailsFromException = (exception: unknown) => {
     if (!(exception instanceof HttpException)) return []
@@ -16,7 +17,8 @@ const extractDetailsFromException = (exception: unknown) => {
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
-    catch(exception: unknown, host: ArgumentsHost) {
+    catch(e: unknown, host: ArgumentsHost) {
+        const exception = PrismaExceptionMapper.map(e) ?? e
         const ctx = host.switchToHttp();
         const response = ctx.getResponse<Response>();
         const request = ctx.getRequest<Request>();
