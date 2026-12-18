@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post } from '@nestjs/common';
 import { MembershipService } from './membership.service.js';
 import { UpdateMembershipRoleDto } from './dto/update-membership-role.dto.js';
 import { WorkspaceParamsDto, MembershipParamsDto } from './dto/membership-params.dto.js';
@@ -35,7 +35,7 @@ export class MembershipController {
   }
 
   @Delete('workspaces/:workspaceId/members/:userId')
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param() { workspaceId, userId }: MembershipParamsDto) {
     return this.membershipService.delete(workspaceId, userId)
   }

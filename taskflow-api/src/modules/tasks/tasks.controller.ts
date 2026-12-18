@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -40,13 +41,13 @@ export class TasksController {
   }
 
   @Delete(':id')
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param() { id }: IdParamDto) {
     return this.tasksService.delete(id);
   }
 
   @Post(':id/restore')
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   restore(@Param() { id }: IdParamDto) {
     return this.tasksService.restore(id);
   }
