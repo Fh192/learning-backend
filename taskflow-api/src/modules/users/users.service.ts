@@ -29,4 +29,22 @@ export class UsersService {
             where: { id },
         })
     }
+
+    async getWorkspaces(userId: string) {
+        const { memberships } = await this.prisma.user.findUniqueOrThrow({
+            where: {
+                id: userId
+            },
+            select: {
+                memberships: {
+                    select: {
+                        role: true,
+                        workspace: true
+                    },
+                }
+            },
+        })
+
+        return memberships
+    }
 }

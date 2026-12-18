@@ -47,4 +47,9 @@ export class WorkspacesController {
   ) {
     return this.workspacesService.transferOwnership(id, dto)
   }
+
+  @Get(':id/projects')
+  getProjects(@Param() { id }: IdParamDto) {
+    return this.workspacesService.getProjects(id)
+  }
 }

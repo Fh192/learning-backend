@@ -29,4 +29,9 @@ export class UsersController {
   delete(@Param() { id }: IdParamDto) {
     return this.usersService.delete(id)
   }
+
+  @Get(':id/workspaces')
+  getWorkspaces(@Param() { id }: IdParamDto) {
+    return this.usersService.getWorkspaces(id)
+  }
 }

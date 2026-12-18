@@ -151,4 +151,43 @@ export class TasksService {
       data: { deletedAt: null }
     });
   }
+
+  async getDetails(taskId: string) {
+    const { _count: { comments: commentsCount }, ...result } = await this.prisma.task.findUniqueOrThrow({
+      where: {
+        id: taskId,
+        deletedAt: null
+      },
+      omit: {
+        assigneeId: true,
+        projectId: true,
+        creatorId: true
+      },
+      include: {
+        project: true,
+        creator: {
+          select: {
+            id: true,
+            name: true,
+          }
+        },
+        assignee: {
+          select: {
+            id: true,
+            name: true,
+          }
+        },
+        _count: {
+          select: {
+            comments: true
+          }
+        }
+      }
+    })
+
+    return {
+      ...result,
+      commentsCount,
+    }
+  }
 }

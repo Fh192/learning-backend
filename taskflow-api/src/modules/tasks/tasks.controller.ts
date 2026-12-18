@@ -50,4 +50,9 @@ export class TasksController {
   restore(@Param() { id }: IdParamDto) {
     return this.tasksService.restore(id);
   }
+
+  @Get(':id/details')
+  getDetails(@Param() { id }: IdParamDto) {
+    return this.tasksService.getDetails(id);
+  }
 }

@@ -2,7 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
-import { MembershipRole } from '../../generated/prisma/enums.js';
+import { MembershipRole, TaskStatus } from '../../generated/prisma/enums.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 
 @Injectable()
@@ -76,5 +76,34 @@ export class WorkspacesService {
         }
       })
     })
+  }
+
+  async getProjects(workspaceId: string) {
+    const { projects } = await this.prisma.workspace.findUniqueOrThrow({
+      where: {
+        id: workspaceId
+      },
+      select: {
+        projects: {
+          include: {
+            _count: {
+              select: {
+                tasks: {
+                  where: {
+                    status: { not: TaskStatus.DONE },
+                    deletedAt: null
+                  }
+                }
+              }
+            },
+          }
+        }
+      }
+    })
+
+    return projects.map(({ _count, ...project }) => ({
+      ...project,
+      activeTasksCount: _count.tasks
+    }))
   }
 }
