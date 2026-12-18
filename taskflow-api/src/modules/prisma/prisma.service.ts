@@ -10,7 +10,14 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
             connectionString: configService.getOrThrow<string>('DATABASE_URL')
         })
 
-        super({ adapter })
+        super({
+            adapter,
+            omit: {
+                user: {
+                    passwordHash: true
+                }
+            }
+        })
     }
 
     onModuleInit() {

@@ -30,7 +30,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
         PORT: Joi.number().port().default(3000),
         DATABASE_URL: Joi.string().required(),
         NODE_ENV: Joi.string().default('development'),
-        SMTP_HOST: Joi.string().required()
+        SMTP_HOST: Joi.string().required(),
+        JWT_SECRET: Joi.string().required()
       })
     }),
     MailModule.forRootAsync({

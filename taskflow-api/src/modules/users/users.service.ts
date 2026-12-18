@@ -7,25 +7,32 @@ import { UpdateUserDto } from './dto/update-user.dto.js';
 export class UsersService {
     constructor(private readonly prisma: PrismaService) { }
 
+    private normalizeEmail(email: string): string {
+        return email.trim().toLowerCase()
+    }
+
     async findOne(id: string) {
         return this.prisma.user.findUniqueOrThrow({
             where: { id },
-            omit: {
-                passwordHash: true,
+        })
+    }
+
+    async findForAuth(email: string) {
+        return this.prisma.user.findUnique({
+            where: { email: this.normalizeEmail(email) },
+            select: {
+                id: true,
+                passwordHash: true
             }
         })
     }
 
     async create(data: CreateUserInput) {
-        const email = data.email.trim().toLowerCase()
         return this.prisma.user.create({
             data: {
                 ...data,
-                email
+                email: this.normalizeEmail(data.email)
             },
-            omit: {
-                passwordHash: true,
-            }
         })
     }
 
@@ -33,9 +40,6 @@ export class UsersService {
         return await this.prisma.user.update({
             where: { id },
             data,
-            omit: {
-                passwordHash: true,
-            }
         })
     }
 
