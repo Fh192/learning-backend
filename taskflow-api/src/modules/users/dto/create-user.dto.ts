@@ -1,10 +1,3 @@
-import { IsEmail, IsString, Length } from "class-validator"
+import { UserCreateInput } from "../../../generated/prisma/models.js"
 
-export class CreateUserDto {
-    @IsEmail()
-    email: string
-
-    @IsString()
-    @Length(1, 50)
-    name: string
-}
+export type CreateUserInput = Pick<UserCreateInput, 'email' | 'name' | 'passwordHash'>

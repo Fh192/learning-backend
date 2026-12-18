@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
+import { CreateUserInput } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 
 @Injectable()
@@ -9,23 +9,38 @@ export class UsersService {
 
     async findOne(id: string) {
         return this.prisma.user.findUniqueOrThrow({
-            where: { id }
+            where: { id },
+            omit: {
+                passwordHash: true,
+            }
         })
     }
 
-    async create(data: CreateUserDto) {
-        return this.prisma.user.create({ data })
+    async create(data: CreateUserInput) {
+        const email = data.email.trim().toLowerCase()
+        return this.prisma.user.create({
+            data: {
+                ...data,
+                email
+            },
+            omit: {
+                passwordHash: true,
+            }
+        })
     }
 
     async update(id: string, data: UpdateUserDto) {
         return await this.prisma.user.update({
             where: { id },
             data,
+            omit: {
+                passwordHash: true,
+            }
         })
     }
 
     async delete(id: string) {
-        return this.prisma.user.delete({
+        await this.prisma.user.delete({
             where: { id },
         })
     }
