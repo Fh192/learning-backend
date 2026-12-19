@@ -2,7 +2,7 @@ import z from "zod";
 import { JwtPayload } from "../interfaces/jwt-payload.interface.js";
 
 const jwtPayloadSchema = z.object({
-    sub: z.uuidv7(),
+    sub: z.uuid(),
     iat: z.int(),
     exp: z.int(),
 })
