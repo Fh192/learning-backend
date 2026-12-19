@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -34,13 +35,13 @@ export class WorkspacesController {
   }
 
   @Delete(':id')
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param() { id }: IdParamDto) {
     return this.workspacesService.delete(id);
   }
 
   @Post(':id/transfer-ownership')
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   transferOwnership(
     @Param() { id }: IdParamDto,
     @Body() dto: TransferOwnershipDto

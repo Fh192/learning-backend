@@ -1,22 +1,23 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch } from '@nestjs/common';
 import { UsersService } from './users.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { IdParamDto } from '../../common/dto/id-param.dto.js';
+import { CurrentUser } from './decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from './interfaces/authenticated-user.interface.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {
   }
 
-  @Get(':id')
-  findOne(@Param() { id }: IdParamDto) {
+  @Get('me')
+  findMe(@CurrentUser() { id }: AuthenticatedUser) {
     return this.usersService.findOne(id)
   }
 
-  @Post()
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto)
+  @Get(':id')
+  findOne(@Param() { id }: IdParamDto) {
+    return this.usersService.findOne(id)
   }
 
   @Patch(':id')
@@ -25,7 +26,7 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @HttpCode(204)
+  @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param() { id }: IdParamDto) {
     return this.usersService.delete(id)
   }

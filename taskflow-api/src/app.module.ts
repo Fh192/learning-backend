@@ -15,6 +15,7 @@ import { AppController } from './app.controller.js';
 import { LoggingMiddleware } from './common/middleware/logging.middleware.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { MembershipModule } from './modules/membership/membership.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { MembershipModule } from './modules/membership/membership.module.js';
         PORT: Joi.number().port().default(3000),
         DATABASE_URL: Joi.string().required(),
         NODE_ENV: Joi.string().default('development'),
-        SMTP_HOST: Joi.string().required()
+        SMTP_HOST: Joi.string().required(),
+        JWT_SECRET: Joi.string().required()
       })
     }),
     MailModule.forRootAsync({
@@ -41,7 +43,8 @@ import { MembershipModule } from './modules/membership/membership.module.js';
       }),
     }),
     PrismaModule,
-    MembershipModule
+    MembershipModule,
+    AuthModule
   ],
   controllers: [AppController],
   providers: [
