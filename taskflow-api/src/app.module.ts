@@ -16,6 +16,7 @@ import { LoggingMiddleware } from './common/middleware/logging.middleware.js';
 import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { MembershipModule } from './modules/membership/membership.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { WorkspaceAccessModule } from './modules/workspace-access/workspace-access.module.js';
 
 @Module({
   imports: [
@@ -44,7 +45,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
     }),
     PrismaModule,
     MembershipModule,
-    AuthModule
+    AuthModule,
+    WorkspaceAccessModule
   ],
   controllers: [AppController],
   providers: [

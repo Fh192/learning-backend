@@ -54,7 +54,7 @@ export class CommentsService {
     }
   }
 
-  async create(data: CreateCommentDto) {
+  async create(authorId: string, data: CreateCommentDto) {
     const accessibleTask = await this.prisma.task.findFirst({
       where: {
         id: data.taskId,
@@ -62,7 +62,7 @@ export class CommentsService {
           workspace: {
             memberships: {
               some: {
-                userId: data.authorId
+                userId: authorId
               }
             }
           }
@@ -82,7 +82,12 @@ export class CommentsService {
       throw new NotFoundException()
     }
 
-    return this.prisma.comment.create({ data });
+    return this.prisma.comment.create({
+      data: {
+        ...data,
+        authorId
+      }
+    });
   }
 
   async update(id: string, data: UpdateCommentDto) {

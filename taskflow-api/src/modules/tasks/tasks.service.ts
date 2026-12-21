@@ -82,10 +82,10 @@ export class TasksService {
     });
   }
 
-  async create(data: CreateTaskDto) {
+  async create(creatorId: string, data: CreateTaskDto) {
     const isCreatorInWorkspace = await this.checkUserMembership({
       projectId: data.projectId,
-      userId: data.creatorId
+      userId: creatorId
     })
 
     if (!isCreatorInWorkspace) {
@@ -103,7 +103,12 @@ export class TasksService {
       }
     }
 
-    return this.prisma.task.create({ data });
+    return this.prisma.task.create({
+      data: {
+        ...data,
+        creatorId
+      }
+    });
   }
 
   async update(id: string, data: UpdateTaskDto) {

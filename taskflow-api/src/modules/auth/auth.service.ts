@@ -8,6 +8,7 @@ import { RefreshDto } from './dto/refresh.dto.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LogoutDto } from './dto/logout.dto.js';
+import { Prisma } from '../../generated/prisma/client.js';
 
 const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=3,p=4$WrxRevLIn0ZxbNtAivpy/w$ndoW0boH9CxiCQEcrMP2XLJMLf4dPFB5T2p9eyWexFs'
 
@@ -88,14 +89,18 @@ export class AuthService {
                 accessToken,
                 refreshToken
             }
-        } catch {
-            throw new UnauthorizedException()
+        } catch (e) {
+            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
+                throw new UnauthorizedException()
+            }
+
+            throw e
         }
 
     }
 
     async logout(dto: LogoutDto) {
-        await this.prisma.session.update({
+        await this.prisma.session.updateMany({
             where: {
                 refreshTokenHash: this.hashRefreshToken(dto.refreshToken),
                 revokedAt: null

@@ -14,43 +14,58 @@ import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { IdParamDto } from '../../common/dto/id-param.dto.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
+import { CurrentUser } from '../users/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../users/interfaces/authenticated-user.interface.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { MembershipRole } from '../../generated/prisma/enums.js';
+import { WorkspaceParamsDto } from '../../common/dto/workspace-params.dto.js';
 
 @Controller('workspaces')
 export class WorkspacesController {
   constructor(private readonly workspacesService: WorkspacesService) { }
 
-  @Get(':id')
-  findOne(@Param() { id }: IdParamDto) {
-    return this.workspacesService.findOne(id);
+  @Roles([MembershipRole.MEMBER, MembershipRole.ADMIN, MembershipRole.OWNER])
+  @Get(':workspaceId')
+  findOne(@Param() { workspaceId }: WorkspaceParamsDto) {
+    return this.workspacesService.findOne(workspaceId);
   }
 
+  @Roles([MembershipRole.MEMBER, MembershipRole.ADMIN, MembershipRole.OWNER])
   @Post()
-  create(@Body() dto: CreateWorkspaceDto) {
-    return this.workspacesService.create(dto);
+  create(
+    @CurrentUser() { id }: AuthenticatedUser,
+    @Body() dto: CreateWorkspaceDto
+  ) {
+    return this.workspacesService.create(id, dto);
   }
 
-  @Patch(':id')
-  update(@Param() { id }: IdParamDto, @Body() dto: UpdateWorkspaceDto) {
-    return this.workspacesService.update(id, dto);
+  @Roles([MembershipRole.ADMIN, MembershipRole.OWNER])
+  @Patch(':workspaceId')
+  update(@Param() { workspaceId }: WorkspaceParamsDto, @Body() dto: UpdateWorkspaceDto) {
+    return this.workspacesService.update(workspaceId, dto);
   }
 
-  @Delete(':id')
+  @Roles([MembershipRole.OWNER])
+  @Delete(':workspaceId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param() { id }: IdParamDto) {
-    return this.workspacesService.delete(id);
+  delete(@Param() { workspaceId }: WorkspaceParamsDto) {
+    return this.workspacesService.delete(workspaceId);
   }
 
-  @Post(':id/transfer-ownership')
+  @Roles([MembershipRole.OWNER])
+  @Post(':workspaceId/transfer-ownership')
   @HttpCode(HttpStatus.NO_CONTENT)
   transferOwnership(
-    @Param() { id }: IdParamDto,
+    @CurrentUser() { id }: AuthenticatedUser,
+    @Param() { workspaceId }: WorkspaceParamsDto,
     @Body() dto: TransferOwnershipDto
   ) {
-    return this.workspacesService.transferOwnership(id, dto)
+    return this.workspacesService.transferOwnership(workspaceId, id, dto)
   }
 
-  @Get(':id/projects')
-  getProjects(@Param() { id }: IdParamDto) {
-    return this.workspacesService.getProjects(id)
+  @Roles([MembershipRole.MEMBER, MembershipRole.ADMIN, MembershipRole.OWNER])
+  @Get(':workspaceId/projects')
+  getProjects(@Param() { workspaceId }: WorkspaceParamsDto) {
+    return this.workspacesService.getProjects(workspaceId)
   }
 }

@@ -14,8 +14,9 @@ import { CommentsService } from './comments.service.js';
 import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { UpdateCommentDto } from './dto/update-comment.dto.js';
 import { IdParamDto } from '../../common/dto/id-param.dto.js';
-import { CursorPaginationDto } from '../../common/dto/pagination.dto.js';
 import { GetCommentsDto } from './dto/get-commetns.dto.js';
+import { CurrentUser } from '../users/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../users/interfaces/authenticated-user.interface.js';
 
 @Controller('comments')
 export class CommentsController {
@@ -32,8 +33,11 @@ export class CommentsController {
   }
 
   @Post()
-  create(@Body() dto: CreateCommentDto) {
-    return this.commentsService.create(dto);
+  create(
+    @CurrentUser() { id }: AuthenticatedUser,
+    @Body() dto: CreateCommentDto
+  ) {
+    return this.commentsService.create(id, dto);
   }
 
   @Patch(':id')

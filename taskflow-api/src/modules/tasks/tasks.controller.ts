@@ -15,6 +15,8 @@ import { CreateTaskDto } from './dto/create-task.dto.js';
 import { UpdateTaskDto } from './dto/update-task.dto.js';
 import { IdParamDto } from '../../common/dto/id-param.dto.js';
 import { GetTasksDto } from './dto/get-tasks.dto.js';
+import { CurrentUser } from '../users/decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from '../users/interfaces/authenticated-user.interface.js';
 
 @Controller('tasks')
 export class TasksController {
@@ -31,8 +33,11 @@ export class TasksController {
   }
 
   @Post()
-  create(@Body() dto: CreateTaskDto) {
-    return this.tasksService.create(dto);
+  create(
+    @CurrentUser() { id }: AuthenticatedUser,
+    @Body() dto: CreateTaskDto
+  ) {
+    return this.tasksService.create(id, dto);
   }
 
   @Patch(':id')

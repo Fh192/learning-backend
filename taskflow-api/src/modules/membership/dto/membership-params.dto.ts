@@ -1,14 +1,7 @@
 import { IsUUID } from "class-validator"
+import { WorkspaceParamsDto } from "../../../common/dto/workspace-params.dto.js"
 
-export class WorkspaceParamsDto {
-    @IsUUID('7')
-    workspaceId: string
-}
-
-export class MembershipParamsDto {
-    @IsUUID('7')
-    workspaceId: string
-
+export class MembershipParamsDto extends WorkspaceParamsDto {
     @IsUUID('7')
     userId: string
 }
