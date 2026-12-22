@@ -14,7 +14,7 @@ export class MembershipService {
 
   async create(workspaceId: string, currentUserId: string, dto: CreateMembershipDto) {
     if (dto.role && dto.role !== MembershipRole.MEMBER) {
-      await this.workspaceAccessService.assetAccess(
+      await this.workspaceAccessService.assertAccess(
         workspaceId,
         currentUserId,
         [MembershipRole.OWNER]
@@ -60,7 +60,7 @@ export class MembershipService {
     })
 
     if (membershipToDelete.role !== MembershipRole.MEMBER) {
-      await this.workspaceAccessService.assetAccess(
+      await this.workspaceAccessService.assertAccess(
         workspaceId,
         currentUserId,
         [MembershipRole.OWNER]
@@ -73,9 +73,10 @@ export class MembershipService {
           workspaceId,
           userId: targetUserId,
         },
-        role: {
-          not: MembershipRole.OWNER
-        }
+        AND: [
+          { role: { not: MembershipRole.OWNER } },
+          { role: membershipToDelete.role }
+        ]
       }
     })
   }

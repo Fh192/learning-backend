@@ -8,6 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './guards/auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
+import { WorkspaceAccessModule } from '../workspace-access/workspace-access.module.js';
 
 @Module({
   controllers: [AuthController],
@@ -25,6 +26,7 @@ import { RolesGuard } from './guards/roles.guard.js';
   imports: [
     PrismaModule,
     UsersModule,
+    WorkspaceAccessModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

@@ -23,42 +23,61 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) { }
 
   @Get(':id')
-  findOne(@Param() { id }: IdParamDto) {
-    return this.tasksService.findOne(id);
+  findOne(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto
+  ) {
+    return this.tasksService.findOne(id, currentUser.id);
   }
 
   @Get()
-  findAll(@Query() query: GetTasksDto) {
-    return this.tasksService.findAll(query)
+  findAll(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Query() query: GetTasksDto
+  ) {
+    return this.tasksService.findAll(query, currentUser.id)
   }
 
   @Post()
   create(
-    @CurrentUser() { id }: AuthenticatedUser,
+    @CurrentUser() currentUser: AuthenticatedUser,
     @Body() dto: CreateTaskDto
   ) {
-    return this.tasksService.create(id, dto);
+    return this.tasksService.create(dto, currentUser.id);
   }
 
   @Patch(':id')
-  update(@Param() { id }: IdParamDto, @Body() dto: UpdateTaskDto) {
-    return this.tasksService.update(id, dto);
+  update(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto,
+    @Body() dto: UpdateTaskDto
+  ) {
+    return this.tasksService.update(id, dto, currentUser.id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param() { id }: IdParamDto) {
-    return this.tasksService.delete(id);
+  delete(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto
+  ) {
+    return this.tasksService.delete(id, currentUser.id);
   }
 
   @Post(':id/restore')
   @HttpCode(HttpStatus.NO_CONTENT)
-  restore(@Param() { id }: IdParamDto) {
-    return this.tasksService.restore(id);
+  restore(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto
+  ) {
+    return this.tasksService.restore(id, currentUser.id);
   }
 
   @Get(':id/details')
-  getDetails(@Param() { id }: IdParamDto) {
-    return this.tasksService.getDetails(id);
+  getDetails(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto
+  ) {
+    return this.tasksService.getDetails(id, currentUser.id);
   }
 }

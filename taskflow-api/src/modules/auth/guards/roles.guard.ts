@@ -33,7 +33,7 @@ export class RolesGuard implements CanActivate {
             return false
         }
 
-        await this.workspaceAccessService.assetAccess(
+        await this.workspaceAccessService.assertAccess(
             workspaceId,
             userId,
             roles

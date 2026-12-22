@@ -12,7 +12,6 @@ import {
 import { WorkspacesService } from './workspaces.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
-import { IdParamDto } from '../../common/dto/id-param.dto.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 import { CurrentUser } from '../users/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../users/interfaces/authenticated-user.interface.js';
@@ -30,7 +29,6 @@ export class WorkspacesController {
     return this.workspacesService.findOne(workspaceId);
   }
 
-  @Roles([MembershipRole.MEMBER, MembershipRole.ADMIN, MembershipRole.OWNER])
   @Post()
   create(
     @CurrentUser() { id }: AuthenticatedUser,

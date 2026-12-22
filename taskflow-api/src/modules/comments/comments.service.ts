@@ -4,21 +4,43 @@ import { CreateCommentDto } from './dto/create-comment.dto.js';
 import { UpdateCommentDto } from './dto/update-comment.dto.js';
 import { GetCommentsDto } from './dto/get-commetns.dto.js';
 import { CursorPaginationDto } from '../../common/dto/pagination.dto.js';
+import { MembershipRole } from '../../generated/prisma/enums.js';
+import { Prisma } from '../../generated/prisma/client.js';
+
+const managerRoles = [MembershipRole.ADMIN, MembershipRole.OWNER];
+
 
 @Injectable()
 export class CommentsService {
   constructor(private readonly prisma: PrismaService) { }
 
-  async findOne(id: string) {
+  private membershipFilter(userId: string, roles?: MembershipRole[]) {
+    const member = { userId, ...(roles ? { role: { in: roles } } : {}) }
+    return { task: { project: { workspace: { memberships: { some: member } } } } }
+  }
+
+  private deleteFilter(userId: string) {
+    const permissions: Prisma.CommentWhereInput[] = [
+      { authorId: userId, ...this.membershipFilter(userId) },
+      this.membershipFilter(userId, managerRoles)
+    ]
+
+    return { OR: permissions }
+  }
+
+  async findOne(id: string, currentUserId: string) {
     return this.prisma.comment.findUniqueOrThrow({
       where: {
         id,
-        task: { deletedAt: null }
+        task: {
+          deletedAt: null,
+          ...this.membershipFilter(currentUserId).task
+        }
       },
     });
   }
 
-  async findAll(query: GetCommentsDto) {
+  async findAll(query: GetCommentsDto, currentUserId: string) {
     const pagination = {
       cursor: query.cursor,
       limit: query.limit ?? 20
@@ -27,7 +49,10 @@ export class CommentsService {
     const comments = await this.prisma.comment.findMany({
       where: {
         taskId: query.taskId,
-        task: { deletedAt: null }
+        task: {
+          deletedAt: null,
+          ...this.membershipFilter(currentUserId).task
+        }
       },
       take: pagination.limit + 1,
       ...(pagination.cursor && {
@@ -58,15 +83,7 @@ export class CommentsService {
     const accessibleTask = await this.prisma.task.findFirst({
       where: {
         id: data.taskId,
-        project: {
-          workspace: {
-            memberships: {
-              some: {
-                userId: authorId
-              }
-            }
-          }
-        }
+        ...this.membershipFilter(authorId).task
       },
       select: {
         id: true,
@@ -90,25 +107,26 @@ export class CommentsService {
     });
   }
 
-  async update(id: string, data: UpdateCommentDto) {
+  async update(id: string, data: UpdateCommentDto, currentUserId: string) {
     return await this.prisma.comment.update({
       where: {
         id,
+        authorId: currentUserId,
         task: {
-          deletedAt: null
-        }
+          deletedAt: null,
+          ...this.membershipFilter(currentUserId)
+        },
       },
       data,
     });
   }
 
-  async delete(id: string) {
+  async delete(id: string, currentUserId: string) {
     return this.prisma.comment.delete({
       where: {
         id,
-        task: {
-          deletedAt: null
-        }
+        task: { deletedAt: null },
+        ...this.deleteFilter(currentUserId)
       },
     });
   }

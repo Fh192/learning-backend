@@ -3,32 +3,34 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTaskDto } from './dto/create-task.dto.js';
 import { UpdateTaskDto } from './dto/update-task.dto.js';
 import { GetTasksDto } from './dto/get-tasks.dto.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { MembershipRole, Prisma } from '../../generated/prisma/client.js';
 import { OffsetPaginationDto } from '../../common/dto/pagination.dto.js';
+
+const managerRoles = [MembershipRole.ADMIN, MembershipRole.OWNER];
 
 @Injectable()
 export class TasksService {
   constructor(private readonly prisma: PrismaService) { }
 
-  private async checkUserMembership(
-    { projectId, userId }: { projectId: string, userId: string }
-  ) {
-    return await this.prisma.project.findFirst({
-      where: {
-        id: projectId,
-        workspace: {
-          memberships: {
-            some: { userId }
-          }
-        }
-      },
-      select: {
-        id: true
-      }
-    })
+  private membershipFilter(userId: string, roles?: MembershipRole[]) {
+    const member = roles ? { userId, role: { in: roles } } : { userId };
+    return { project: { workspace: { memberships: { some: member } } } };
   }
 
-  async findAll(query: GetTasksDto) {
+  private editFilter(userId: string, statusOnly = false) {
+    const permissions: Prisma.TaskWhereInput[] = [
+      { creatorId: userId, ...this.membershipFilter(userId) },
+      this.membershipFilter(userId, managerRoles),
+    ];
+
+    if (statusOnly) {
+      permissions.push({ assigneeId: userId, ...this.membershipFilter(userId) });
+    }
+
+    return { OR: permissions };
+  }
+
+  async findAll(query: GetTasksDto, currentUserId: string) {
     const pagination = {
       page: query.page ?? 1,
       limit: query.limit ?? 20,
@@ -39,8 +41,9 @@ export class TasksService {
       projectId: query.projectId,
       status: query.status,
       priority: query.priority,
-      deletedAt: query.deleted ? { not: null } : null
-    }
+      deletedAt: query.deleted ? { not: null } : null,
+      ...this.membershipFilter(currentUserId, query.deleted ? managerRoles : undefined),
+    };
 
     if (query.dueDateFrom && query.dueDateTo && new Date(query.dueDateFrom) > new Date(query.dueDateTo)) {
       throw new BadRequestException('dueDateFrom must be earlier than or equal to dueDateTo')
@@ -73,95 +76,91 @@ export class TasksService {
     })
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, currentUserId: string) {
     return this.prisma.task.findUniqueOrThrow({
       where: {
         id,
-        deletedAt: null
+        deletedAt: null,
+        ...this.membershipFilter(currentUserId),
       },
     });
   }
 
-  async create(creatorId: string, data: CreateTaskDto) {
-    const isCreatorInWorkspace = await this.checkUserMembership({
-      projectId: data.projectId,
-      userId: creatorId
-    })
+  async create(data: CreateTaskDto, creatorId: string) {
+    const members = [creatorId];
+    if (data.assigneeId) members.push(data.assigneeId);
 
-    if (!isCreatorInWorkspace) {
-      throw new ForbiddenException('You are not in this workspace')
+    const project = await this.prisma.project.findFirst({
+      where: {
+        id: data.projectId,
+        AND: members.map(userId => ({
+          workspace: { memberships: { some: { userId } } },
+        })),
+      },
+      select: { id: true },
+    });
+
+    if (!project) {
+      throw new ForbiddenException('Creator and assignee must belong to the workspace');
     }
 
-    if (data.assigneeId) {
-      const isAssigneeInWorkspace = await this.checkUserMembership({
-        projectId: data.projectId,
-        userId: data.assigneeId
-      })
-
-      if (!isAssigneeInWorkspace) {
-        throw new ForbiddenException('Assignee is not in this workspace')
-      }
-    }
-
+    const { projectId, title, description, status, priority, dueDate, assigneeId } = data;
     return this.prisma.task.create({
-      data: {
-        ...data,
-        creatorId
-      }
+      data: { projectId, creatorId, title, description, status, priority, dueDate, assigneeId },
     });
   }
 
-  async update(id: string, data: UpdateTaskDto) {
-    if (data.assigneeId) {
-      const { projectId } = await this.prisma.task.findUniqueOrThrow({
-        where: { id },
-        select: { projectId: true }
-      })
+  async update(id: string, data: UpdateTaskDto, currentUserId: string) {
+    const { status, ...otherFields } = data;
+    const statusOnly = status !== undefined &&
+      Object.values(otherFields).every(value => value === undefined);
 
-      const isAssigneeInWorkspace = await this.checkUserMembership({
-        projectId: projectId,
-        userId: data.assigneeId
-      })
-
-      if (!isAssigneeInWorkspace) {
-        throw new ForbiddenException('Assignee is not in this workspace')
-      }
-    }
-
-    return await this.prisma.task.update({
+    const [updated] = await this.prisma.task.updateManyAndReturn({
       where: {
         id,
-        deletedAt: null
+        deletedAt: null,
+        ...this.editFilter(currentUserId, statusOnly),
+        ...(data.assigneeId && this.membershipFilter(data.assigneeId)),
       },
       data,
     });
+
+    if (!updated) {
+      // Only distinguish forbidden edits from missing tasks for workspace members.
+      await this.prisma.task.findUniqueOrThrow({
+        where: { id, deletedAt: null, ...this.membershipFilter(currentUserId) },
+        select: { id: true },
+      });
+      throw new ForbiddenException('You cannot edit these task fields');
+    }
+
+    return updated;
   }
 
-  async delete(id: string) {
+  async delete(id: string, currentUserId: string) {
     return this.prisma.task.update({
-      where: {
-        id,
-        deletedAt: null
-      },
-      data: { deletedAt: new Date() }
+      where: { id, deletedAt: null, ...this.editFilter(currentUserId) },
+      data: { deletedAt: new Date() },
     });
   }
 
-  async restore(id: string) {
+  async restore(id: string, currentUserId: string) {
     return this.prisma.task.update({
       where: {
         id,
-        deletedAt: { not: null }
+        deletedAt: { not: null },
+        ...this.membershipFilter(currentUserId, managerRoles),
       },
-      data: { deletedAt: null }
+      data: { deletedAt: null },
     });
   }
 
-  async getDetails(taskId: string) {
+  async getDetails(taskId: string, currentUserId: string) {
     const { _count: { comments: commentsCount }, ...result } = await this.prisma.task.findUniqueOrThrow({
       where: {
         id: taskId,
-        deletedAt: null
+        deletedAt: null,
+        ...this.membershipFilter(currentUserId),
       },
       omit: {
         assigneeId: true,

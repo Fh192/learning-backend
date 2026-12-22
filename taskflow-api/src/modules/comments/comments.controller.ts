@@ -23,31 +23,44 @@ export class CommentsController {
   constructor(private readonly commentsService: CommentsService) { }
 
   @Get(':id')
-  findOne(@Param() { id }: IdParamDto) {
-    return this.commentsService.findOne(id);
+  findOne(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto
+  ) {
+    return this.commentsService.findOne(id, currentUser.id);
   }
 
   @Get()
-  findAll(@Query() query: GetCommentsDto) {
-    return this.commentsService.findAll(query)
+  findAll(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Query() query: GetCommentsDto
+  ) {
+    return this.commentsService.findAll(query, currentUser.id)
   }
 
   @Post()
   create(
-    @CurrentUser() { id }: AuthenticatedUser,
+    @CurrentUser() currentUser: AuthenticatedUser,
     @Body() dto: CreateCommentDto
   ) {
-    return this.commentsService.create(id, dto);
+    return this.commentsService.create(currentUser.id, dto);
   }
 
   @Patch(':id')
-  update(@Param() { id }: IdParamDto, @Body() dto: UpdateCommentDto) {
-    return this.commentsService.update(id, dto);
+  update(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto,
+    @Body() dto: UpdateCommentDto
+  ) {
+    return this.commentsService.update(id, dto, currentUser.id);
   }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param() { id }: IdParamDto) {
-    return this.commentsService.delete(id);
+  delete(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Param() { id }: IdParamDto
+  ) {
+    return this.commentsService.delete(id, currentUser.id);
   }
 }
