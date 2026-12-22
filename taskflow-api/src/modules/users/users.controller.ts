@@ -15,24 +15,27 @@ export class UsersController {
     return this.usersService.findOne(id)
   }
 
+  @Patch('me')
+  update(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Body() dto: UpdateUserDto,
+  ) {
+    return this.usersService.update(currentUser.id, dto)
+  }
+
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  delete(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.usersService.delete(currentUser.id)
+  }
+
+  @Get('me/workspaces')
+  getWorkspaces(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.usersService.getWorkspaces(currentUser.id)
+  }
+
   @Get(':id')
   findOne(@Param() { id }: IdParamDto) {
     return this.usersService.findOne(id)
-  }
-
-  @Patch(':id')
-  update(@Param() { id }: IdParamDto, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto)
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  delete(@Param() { id }: IdParamDto) {
-    return this.usersService.delete(id)
-  }
-
-  @Get(':id/workspaces')
-  getWorkspaces(@Param() { id }: IdParamDto) {
-    return this.usersService.getWorkspaces(id)
   }
 }

@@ -11,9 +11,15 @@ export class UsersService {
         return email.trim().toLowerCase()
     }
 
-    async findOne(id: string) {
+    async findOne(id: string, isMe = false) {
         return this.prisma.user.findUniqueOrThrow({
             where: { id },
+            ...(isMe ? {} : {
+                select: {
+                    id: true,
+                    name: true,
+                }
+            })
         })
     }
 

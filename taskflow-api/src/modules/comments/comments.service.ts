@@ -114,7 +114,7 @@ export class CommentsService {
         authorId: currentUserId,
         task: {
           deletedAt: null,
-          ...this.membershipFilter(currentUserId)
+          ...this.membershipFilter(currentUserId).task
         },
       },
       data,
