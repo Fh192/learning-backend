@@ -34,8 +34,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
         NODE_ENV: Joi.string().default('development'),
         SMTP_HOST: Joi.string().required(),
         JWT_SECRET: Joi.string().required(),
-        THROTTLER_TTL: Joi.number().min(0).default(60_000),
-        THROTTLER_LIMIT: Joi.number().min(1).default(100),
+        THROTTLER_TTL: Joi.number().integer().positive().default(60_000),
+        THROTTLER_LIMIT: Joi.number().integer().positive().default(100),
       })
     }),
     MailModule.forRootAsync({
