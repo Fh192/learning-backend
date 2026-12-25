@@ -4,7 +4,7 @@ import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { Public } from './decorators/public.decorator.js';
 import { Throttle } from '@nestjs/throttler';
-import type { Request, Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
@@ -14,13 +14,13 @@ export class AuthController {
     private readonly authService: AuthService,
   ) { }
 
-  private get refreshCookieOptions() {
+  private get refreshCookieOptions(): CookieOptions {
     return {
       httpOnly: true,
       secure: this.configService.getOrThrow('NODE_ENV') === 'production',
       sameSite: 'lax',
       path: '/auth',
-    } as const
+    }
   }
 
   @Throttle({ default: { limit: 3 } })

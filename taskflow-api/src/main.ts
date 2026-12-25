@@ -3,7 +3,6 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
-import cookieParser from 'cookie-parser'
 import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
@@ -11,7 +10,7 @@ async function bootstrap() {
   const configService = app.get(ConfigService)
 
   app.enableCors({
-    origin: configService.getOrThrow<string>('CORS_ORIGINS'),
+    origin: configService.getOrThrow<string[]>('CORS_ORIGINS'),
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
     allowedHeaders: ['x-request-id', 'authorization', 'content-type'],
     credentials: true,
@@ -19,7 +18,6 @@ async function bootstrap() {
   })
 
   app.use(helmet())
-  app.use(cookieParser())
 
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
