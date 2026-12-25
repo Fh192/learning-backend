@@ -41,12 +41,14 @@ model User {
   id            String       @id @default(uuid(7)) @db.Uuid
   email         String       @unique @db.Text
   name          String       @db.Text
+  passwordHash  String?      @map("password_hash") @db.Text
   createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
   memberships   Membership[]
   comments      Comment[]
   createdTasks  Task[]       @relation("TaskCreator")
   assignedTasks Task[]       @relation("TaskAssignee")
+  sessions      Session[]
 
   @@map("users")
 }
@@ -127,4 +129,16 @@ model Comment {
 
   @@index([taskId, id])
   @@map("comments")
+}
+
+model Session {
+  id               String    @id @default(uuid(7)) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique @map("refresh_token_hash") @db.Text
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt        DateTime  @default(dbgenerated("(now() + '30 days'::interval)")) @map("expires_at") @db.Timestamptz
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz
+
+  @@map("sessions")
 }

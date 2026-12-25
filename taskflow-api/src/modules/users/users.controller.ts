@@ -1,37 +1,41 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch } from '@nestjs/common';
 import { UsersService } from './users.service.js';
-import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { IdParamDto } from '../../common/dto/id-param.dto.js';
+import { CurrentUser } from './decorators/current-user.decorator.js';
+import type { AuthenticatedUser } from './interfaces/authenticated-user.interface.js';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {
   }
 
-  @Get(':id')
-  findOne(@Param() { id }: IdParamDto) {
+  @Get('me')
+  findMe(@CurrentUser() { id }: AuthenticatedUser) {
     return this.usersService.findOne(id)
   }
 
-  @Post()
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto)
+  @Patch('me')
+  update(
+    @CurrentUser() currentUser: AuthenticatedUser,
+    @Body() dto: UpdateUserDto,
+  ) {
+    return this.usersService.update(currentUser.id, dto)
   }
 
-  @Patch(':id')
-  update(@Param() { id }: IdParamDto, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto)
+  @Delete('me')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  delete(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.usersService.delete(currentUser.id)
   }
 
-  @Delete(':id')
-  @HttpCode(204)
-  delete(@Param() { id }: IdParamDto) {
-    return this.usersService.delete(id)
+  @Get('me/workspaces')
+  getWorkspaces(@CurrentUser() currentUser: AuthenticatedUser) {
+    return this.usersService.getWorkspaces(currentUser.id)
   }
 
-  @Get(':id/workspaces')
-  getWorkspaces(@Param() { id }: IdParamDto) {
-    return this.usersService.getWorkspaces(id)
+  @Get(':id')
+  findOne(@Param() { id }: IdParamDto) {
+    return this.usersService.findOne(id)
   }
 }

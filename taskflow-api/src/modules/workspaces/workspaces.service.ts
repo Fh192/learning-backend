@@ -15,13 +15,13 @@ export class WorkspacesService {
     });
   }
 
-  async create(data: CreateWorkspaceDto) {
+  async create(userId: string, data: CreateWorkspaceDto) {
     return this.prisma.workspace.create({
       data: {
         name: data.name,
         memberships: {
           create: {
-            userId: data.ownerId,
+            userId,
             role: MembershipRole.OWNER
           }
         }
@@ -42,8 +42,8 @@ export class WorkspacesService {
     });
   }
 
-  async transferOwnership(workspaceId: string, data: TransferOwnershipDto) {
-    if (data.currentOwnerId === data.newOwnerId) {
+  async transferOwnership(workspaceId: string, currentOwnerId: string, data: TransferOwnershipDto) {
+    if (currentOwnerId === data.newOwnerId) {
       throw new ConflictException('newOwnerId must be different from currentOwnerId')
     }
 
@@ -52,7 +52,7 @@ export class WorkspacesService {
         where: {
           userId_workspaceId: {
             workspaceId,
-            userId: data.currentOwnerId
+            userId: currentOwnerId
           },
           role: MembershipRole.OWNER
         },

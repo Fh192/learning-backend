@@ -14,9 +14,6 @@ export class CreateTaskDto {
   @IsUUID('7')
   projectId: string;
 
-  @IsUUID('7')
-  creatorId: string;
-
   @IsOptional()
   @IsUUID('7')
   assigneeId?: string | null;

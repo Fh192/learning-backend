@@ -3,12 +3,24 @@ import { CreateMembershipDto } from './dto/create-membership.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateMembershipRoleDto } from './dto/update-membership-role.dto.js';
 import { MembershipRole } from '../../generated/prisma/enums.js';
+import { WorkspaceAccessService } from '../workspace-access/workspace-access.service.js';
 
 @Injectable()
 export class MembershipService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly workspaceAccessService: WorkspaceAccessService
+  ) { }
 
-  async create(workspaceId: string, dto: CreateMembershipDto) {
+  async create(workspaceId: string, currentUserId: string, dto: CreateMembershipDto) {
+    if (dto.role && dto.role !== MembershipRole.MEMBER) {
+      await this.workspaceAccessService.assertAccess(
+        workspaceId,
+        currentUserId,
+        [MembershipRole.OWNER]
+      )
+    }
+
     return this.prisma.membership.create({
       data: { ...dto, workspaceId }
     })
@@ -41,16 +53,30 @@ export class MembershipService {
     })
   }
 
-  async delete(workspaceId: string, userId: string) {
+  async delete(workspaceId: string, currentUserId: string, targetUserId: string) {
+    const membershipToDelete = await this.prisma.membership.findUniqueOrThrow({
+      where: { userId_workspaceId: { workspaceId, userId: targetUserId } },
+      select: { role: true }
+    })
+
+    if (membershipToDelete.role !== MembershipRole.MEMBER) {
+      await this.workspaceAccessService.assertAccess(
+        workspaceId,
+        currentUserId,
+        [MembershipRole.OWNER]
+      )
+    }
+
     return this.prisma.membership.delete({
       where: {
         userId_workspaceId: {
           workspaceId,
-          userId,
+          userId: targetUserId,
         },
-        role: {
-          not: MembershipRole.OWNER
-        }
+        AND: [
+          { role: { not: MembershipRole.OWNER } },
+          { role: membershipToDelete.role }
+        ]
       }
     })
   }

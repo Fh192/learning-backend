@@ -7,6 +7,7 @@ import {
   TaskStatus,
   type Prisma,
 } from '../src/generated/prisma/client.js';
+import * as argon2 from 'argon2'
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error('DATABASE_URL is required');
@@ -23,11 +24,12 @@ function seedId(entity: number, index: number) {
 async function seed(db: Prisma.TransactionClient) {
   faker.seed(42);
   const now = new Date();
-  const users = Array.from({ length: 1000 }, (_, i) => ({
+  const users = await Promise.all(Array.from({ length: 1000 }, async (_, i) => ({
     id: seedId(1, i),
     name: faker.person.fullName(),
     email: `taskflow-seed-${i}@example.test`,
-  }));
+    passwordHash: await argon2.hash(`password_${i}`)
+  })));
   const workspaces = Array.from({ length: 100 }, (_, i) => ({
     id: seedId(2, i),
     name: faker.company.name(),

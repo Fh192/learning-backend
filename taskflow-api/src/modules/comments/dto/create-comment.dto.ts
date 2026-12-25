@@ -4,9 +4,6 @@ export class CreateCommentDto {
   @IsUUID('7')
   taskId: string;
 
-  @IsUUID('7')
-  authorId: string;
-
   @IsString()
   @IsNotEmpty()
   content: string;
