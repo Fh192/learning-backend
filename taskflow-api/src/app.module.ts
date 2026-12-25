@@ -7,7 +7,7 @@ import { CommentsModule } from './modules/comments/comments.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import Joi from 'joi';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter.js';
 import { MailModule } from './modules/mail/mail.module.js';
 import { AppService } from './app.service.js';
@@ -17,6 +17,7 @@ import { PrismaModule } from './modules/prisma/prisma.module.js';
 import { MembershipModule } from './modules/membership/membership.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { WorkspaceAccessModule } from './modules/workspace-access/workspace-access.module.js';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 
 @Module({
   imports: [
@@ -32,7 +33,9 @@ import { WorkspaceAccessModule } from './modules/workspace-access/workspace-acce
         DATABASE_URL: Joi.string().required(),
         NODE_ENV: Joi.string().default('development'),
         SMTP_HOST: Joi.string().required(),
-        JWT_SECRET: Joi.string().required()
+        JWT_SECRET: Joi.string().required(),
+        THROTTLER_TTL: Joi.number().min(0).default(60_000),
+        THROTTLER_LIMIT: Joi.number().min(1).default(100),
       })
     }),
     MailModule.forRootAsync({
@@ -46,13 +49,27 @@ import { WorkspaceAccessModule } from './modules/workspace-access/workspace-acce
     PrismaModule,
     MembershipModule,
     AuthModule,
-    WorkspaceAccessModule
+    WorkspaceAccessModule,
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => [
+        {
+          ttl: configService.getOrThrow<number>('THROTTLER_TTL'),
+          limit: configService.getOrThrow<number>('THROTTLER_LIMIT'),
+        }
+      ]
+    })
   ],
   controllers: [AppController],
   providers: [
     {
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard
     },
     AppService
   ],
