@@ -5,17 +5,20 @@ import { LoginDto } from './dto/login.dto.js';
 import { Public } from './decorators/public.decorator.js';
 import { RefreshDto } from './dto/refresh.dto.js';
 import { LogoutDto } from './dto/logout.dto.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) { }
 
+  @Throttle({ default: { limit: 3 } })
   @Public()
   @Post('register')
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto)
   }
 
+  @Throttle({ default: { limit: 5 } })
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
@@ -23,6 +26,7 @@ export class AuthController {
     return this.authService.login(dto)
   }
 
+  @Throttle({ default: { limit: 20 } })
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
