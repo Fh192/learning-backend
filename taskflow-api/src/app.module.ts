@@ -36,14 +36,14 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
         JWT_SECRET: Joi.string().required(),
         THROTTLER_TTL: Joi.number().integer().positive().default(60_000),
         THROTTLER_LIMIT: Joi.number().integer().positive().default(100),
-        CORS_ORIGIN: Joi.string().custom((value: string, helpers) => {
+        CORS_ORIGINS: Joi.string().required().custom((value: string, helpers) => {
           const urls = value.split(',').map(url => url.trim())
 
           const { error } = Joi.array()
             .items(Joi.string().uri({ scheme: ['http', 'https'] }))
             .validate(urls)
 
-          return error ? helpers.error('string.uri') : value
+          return error ? helpers.error('string.uri') : urls
         })
       })
     }),
