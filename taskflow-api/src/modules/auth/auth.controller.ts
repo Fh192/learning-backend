@@ -1,15 +1,27 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import { Body, Controller, Cookies, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { Public } from './decorators/public.decorator.js';
-import { RefreshDto } from './dto/refresh.dto.js';
-import { LogoutDto } from './dto/logout.dto.js';
 import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+import { ConfigService } from '@nestjs/config';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) { }
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly authService: AuthService,
+  ) { }
+
+  private get refreshCookieOptions() {
+    return {
+      httpOnly: true,
+      secure: this.configService.getOrThrow('NODE_ENV') === 'production',
+      sameSite: 'lax',
+      path: '/auth',
+    } as const
+  }
 
   @Throttle({ default: { limit: 3 } })
   @Public()
@@ -22,22 +34,46 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto)
+  async login(
+    @Res({ passthrough: true }) res: Response,
+    @Body() dto: LoginDto
+  ) {
+    const { accessToken, refreshToken, expiresAt } = await this.authService.login(dto)
+
+    res.cookie('refreshToken', refreshToken, {
+      ...this.refreshCookieOptions,
+      expires: expiresAt
+    })
+
+    return { accessToken }
   }
 
   @Throttle({ default: { limit: 20 } })
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  refresh(@Body() dto: RefreshDto) {
-    return this.authService.refresh(dto)
+  async refresh(
+    @Res({ passthrough: true }) res: Response,
+    @Cookies('refreshToken') refreshToken?: string,
+  ) {
+    const result = await this.authService.refresh(refreshToken)
+
+    res.cookie('refreshToken', result.refreshToken, {
+      ...this.refreshCookieOptions,
+      expires: result.expiresAt
+    })
+
+    return { accessToken: result.accessToken }
   }
 
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(@Body() dto: LogoutDto) {
-    return this.authService.logout(dto)
+  async logout(
+    @Res({ passthrough: true }) res: Response,
+    @Cookies('refreshToken') refreshToken?: string,
+  ) {
+    await this.authService.logout(refreshToken)
+    res.clearCookie('refreshToken', this.refreshCookieOptions)
   }
 }

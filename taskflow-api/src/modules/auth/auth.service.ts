@@ -4,10 +4,8 @@ import { UsersService } from '../users/users.service.js';
 import * as argon2 from 'argon2'
 import { LoginDto } from './dto/login.dto.js';
 import { JwtService } from '@nestjs/jwt';
-import { RefreshDto } from './dto/refresh.dto.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { LogoutDto } from './dto/logout.dto.js';
 import { Prisma } from '../../generated/prisma/client.js';
 
 const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=3,p=4$WrxRevLIn0ZxbNtAivpy/w$ndoW0boH9CxiCQEcrMP2XLJMLf4dPFB5T2p9eyWexFs'
@@ -50,36 +48,41 @@ export class AuthService {
         const refreshToken = this.generateRefreshToken()
         const refreshTokenHash = this.hashRefreshToken(refreshToken)
 
-        await this.prisma.session.create({
+        const { expiresAt } = await this.prisma.session.create({
             data: {
                 userId: user.id,
                 refreshTokenHash,
-            }
+            },
+            select: { expiresAt: true }
         })
 
         return {
             accessToken,
-            refreshToken
+            refreshToken,
+            expiresAt
         }
 
     }
 
-    async refresh(dto: RefreshDto) {
+    async refresh(refreshToken?: string) {
         try {
-            const refreshToken = this.generateRefreshToken()
+            if (!refreshToken) throw new UnauthorizedException()
+
+            const newRefreshToken = this.generateRefreshToken()
             const session = await this.prisma.session.update({
                 where: {
-                    refreshTokenHash: this.hashRefreshToken(dto.refreshToken),
+                    refreshTokenHash: this.hashRefreshToken(refreshToken),
                     revokedAt: null,
                     expiresAt: {
                         gt: new Date()
                     }
                 },
                 data: {
-                    refreshTokenHash: this.hashRefreshToken(refreshToken)
+                    refreshTokenHash: this.hashRefreshToken(newRefreshToken)
                 },
                 select: {
-                    userId: true
+                    userId: true,
+                    expiresAt: true
                 }
             })
 
@@ -87,7 +90,8 @@ export class AuthService {
 
             return {
                 accessToken,
-                refreshToken
+                refreshToken: newRefreshToken,
+                expiresAt: session.expiresAt
             }
         } catch (e) {
             if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
@@ -99,10 +103,12 @@ export class AuthService {
 
     }
 
-    async logout(dto: LogoutDto) {
+    async logout(refreshToken?: string) {
+        if (!refreshToken) return
+
         await this.prisma.session.updateMany({
             where: {
-                refreshTokenHash: this.hashRefreshToken(dto.refreshToken),
+                refreshTokenHash: this.hashRefreshToken(refreshToken),
                 revokedAt: null
             },
             data: {

@@ -3,6 +3,7 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser'
 import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
@@ -18,6 +19,7 @@ async function bootstrap() {
   })
 
   app.use(helmet())
+  app.use(cookieParser())
 
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
