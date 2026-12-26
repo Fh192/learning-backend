@@ -2,6 +2,7 @@ import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from
 import type { Request, Response } from 'express';
 import { getRequestId } from '../request-context.js';
 import { PrismaExceptionMapper } from '../mappers/prisma-exception-mapper.js';
+import { LoggerService } from '../logger/logger.service.js';
 
 const extractDetailsFromException = (exception: unknown) => {
     if (!(exception instanceof HttpException)) return []
@@ -17,6 +18,8 @@ const extractDetailsFromException = (exception: unknown) => {
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
+    constructor(private readonly logger: LoggerService) { }
+
     catch(e: unknown, host: ArgumentsHost) {
         const exception = PrismaExceptionMapper.map(e) ?? e
         const ctx = host.switchToHttp();
@@ -29,7 +32,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         const details = extractDetailsFromException(exception)
 
         if (statusCode === HttpStatus.INTERNAL_SERVER_ERROR) {
-            console.error(`[${requestId}]`, exception)
+            this.logger.error({ err: exception })
         }
 
         response.status(statusCode).json({

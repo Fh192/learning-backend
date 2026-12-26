@@ -1,15 +1,25 @@
 import { Injectable, NestMiddleware } from "@nestjs/common";
 import type { NextFunction, Request, Response } from 'express';
-import { getRequestId } from "../request-context.js";
-
+import { LoggerService } from "../logger/logger.service.js";
+import { getLogLevel } from "../logger/get-log-level.util.js";
 
 @Injectable()
 export class LoggingMiddleware implements NestMiddleware<Request, Response> {
+    constructor(private readonly logger: LoggerService) { }
+
     use(req: Request, res: Response, next: NextFunction) {
         const start = performance.now()
 
+
         res.once('finish', () => {
-            console.log(`${req.method} ${req.url} - ${res.statusCode} (${(performance.now() - start).toFixed(2)}ms) [${getRequestId()}]`)
+            const logLevel = getLogLevel(res.statusCode.toString())
+
+            this.logger[logLevel]({
+                method: req.method,
+                path: req.url.split("?")[0],
+                statusCode: res.statusCode,
+                durationMs: performance.now() - start
+            })
         })
 
         next()

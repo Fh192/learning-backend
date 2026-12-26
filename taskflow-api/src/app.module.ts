@@ -18,6 +18,8 @@ import { MembershipModule } from './modules/membership/membership.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { WorkspaceAccessModule } from './modules/workspace-access/workspace-access.module.js';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { LoggerModule } from './common/logger/logger.module.js';
+import { levels } from 'pino'
 
 @Module({
   imports: [
@@ -44,7 +46,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
             .validate(urls)
 
           return error ? helpers.error('string.uri') : urls
-        })
+        }),
+        LOG_LEVEL: Joi.string().equal(...Object.values(levels.labels)).default('info')
       })
     }),
     MailModule.forRootAsync({
@@ -68,6 +71,23 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
           limit: configService.getOrThrow<number>('THROTTLER_LIMIT'),
         }
       ]
+    }),
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        level: configService.getOrThrow('LOG_LEVEL'),
+        ...(configService.getOrThrow('NODE_ENV') === 'development' && {
+          transport: {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:standard',
+              ignore: 'pid,hostname',
+            }
+          }
+        })
+      }),
     })
   ],
   controllers: [AppController],
