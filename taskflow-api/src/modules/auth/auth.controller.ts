@@ -1,11 +1,13 @@
-import { Body, Controller, Cookies, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Cookies, HttpCode, HttpStatus, Post, Res, UseGuards } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { Public } from './decorators/public.decorator.js';
 import { Throttle } from '@nestjs/throttler';
-import type { CookieOptions, Request, Response } from 'express';
+import type { CookieOptions, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
+import { CsrfGuard } from './guards/csrf.guard.js';
+import { ApiHeader } from '@nestjs/swagger';
 
 @Controller('auth')
 export class AuthController {
@@ -30,6 +32,8 @@ export class AuthController {
     return this.authService.register(dto)
   }
 
+  @ApiHeader({ name: 'x-csrf-protection', required: true, enum: ['1'] })
+  @UseGuards(CsrfGuard)
   @Throttle({ default: { limit: 5 } })
   @Public()
   @Post('login')
@@ -48,6 +52,8 @@ export class AuthController {
     return { accessToken }
   }
 
+  @ApiHeader({ name: 'x-csrf-protection', required: true, enum: ['1'] })
+  @UseGuards(CsrfGuard)
   @Throttle({ default: { limit: 20 } })
   @Public()
   @Post('refresh')
@@ -66,6 +72,8 @@ export class AuthController {
     return { accessToken: result.accessToken }
   }
 
+  @ApiHeader({ name: 'x-csrf-protection', required: true, enum: ['1'] })
+  @UseGuards(CsrfGuard)
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)

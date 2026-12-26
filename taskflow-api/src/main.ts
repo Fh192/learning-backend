@@ -12,7 +12,7 @@ async function bootstrap() {
   app.enableCors({
     origin: configService.getOrThrow<string[]>('CORS_ORIGINS'),
     methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    allowedHeaders: ['x-request-id', 'authorization', 'content-type'],
+    allowedHeaders: ['x-request-id', 'x-csrf-protection', 'authorization', 'content-type'],
     credentials: true,
     maxAge: 600
   })
