@@ -18,6 +18,9 @@ import { MembershipModule } from './modules/membership/membership.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { WorkspaceAccessModule } from './modules/workspace-access/workspace-access.module.js';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { LoggerModule } from './common/logger/logger.module.js';
+import { levels } from 'pino'
+import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [
@@ -36,6 +39,16 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
         JWT_SECRET: Joi.string().required(),
         THROTTLER_TTL: Joi.number().integer().positive().default(60_000),
         THROTTLER_LIMIT: Joi.number().integer().positive().default(100),
+        CORS_ORIGINS: Joi.string().required().custom((value: string, helpers) => {
+          const urls = value.split(',').map(url => url.trim())
+
+          const { error } = Joi.array()
+            .items(Joi.string().uri({ scheme: ['http', 'https'] }))
+            .validate(urls)
+
+          return error ? helpers.error('string.uri') : urls
+        }),
+        LOG_LEVEL: Joi.string().equal(...Object.values(levels.labels)).default('info')
       })
     }),
     MailModule.forRootAsync({
@@ -59,7 +72,25 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
           limit: configService.getOrThrow<number>('THROTTLER_LIMIT'),
         }
       ]
-    })
+    }),
+    LoggerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        level: configService.getOrThrow('LOG_LEVEL'),
+        ...(configService.getOrThrow('NODE_ENV') === 'development' && {
+          transport: {
+            target: 'pino-pretty',
+            options: {
+              colorize: true,
+              translateTime: 'SYS:standard',
+              ignore: 'pid,hostname',
+            }
+          }
+        })
+      }),
+    }),
+    HealthModule
   ],
   controllers: [AppController],
   providers: [
