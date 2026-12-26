@@ -11,7 +11,7 @@ export class LoggingMiddleware implements NestMiddleware<Request, Response> {
 
 
         res.once('finish', () => {
-            const logLevel = getLogLevel(res.statusCode)
+            const logLevel = getLogLevel(res.statusCode, req.path)
 
             this.logger[logLevel]({
                 method: req.method,

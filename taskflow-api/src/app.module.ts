@@ -20,6 +20,7 @@ import { WorkspaceAccessModule } from './modules/workspace-access/workspace-acce
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { LoggerModule } from './common/logger/logger.module.js';
 import { levels } from 'pino'
+import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [
@@ -88,7 +89,8 @@ import { levels } from 'pino'
           }
         })
       }),
-    })
+    }),
+    HealthModule
   ],
   controllers: [AppController],
   providers: [
