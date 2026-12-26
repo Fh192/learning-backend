@@ -37,26 +37,48 @@ export class LoggerService implements NestLoggerService {
     }
 
     verbose(message: any, ...optionalParams: any[]) {
-        this.logger.trace(message, ...optionalParams)
+        this.call('trace', message, ...optionalParams)
     }
 
     debug(message: any, ...optionalParams: any[]) {
-        this.logger.debug(message, ...optionalParams)
+        this.call('debug', message, ...optionalParams)
     }
 
     log(message: any, ...optionalParams: any[]) {
-        this.logger.info(message, ...optionalParams)
+        this.call('info', message, ...optionalParams)
     }
 
     warn(message: any, ...optionalParams: any[]) {
-        this.logger.warn(message, ...optionalParams)
+        this.call('warn', message, ...optionalParams)
     }
 
     error(message: any, ...optionalParams: any[]) {
-        this.logger.error(message, ...optionalParams)
+        this.call('error', message, ...optionalParams)
     }
 
     fatal(message: any, ...optionalParams: any[]) {
-        this.logger.fatal(message, ...optionalParams)
+        this.call('fatal', message, ...optionalParams)
+    }
+
+    private call(level: pino.Level, message: any, ...optionalParams: any[]) {
+        const objArgs: Record<string, any> = {}
+        const params: any[] = []
+
+        if (optionalParams.length !== 0) {
+            objArgs.context = optionalParams.at(-1)
+            params.push(...optionalParams.slice(0, -1))
+        }
+
+        if (typeof message === 'object') {
+            if (message instanceof Error) {
+                objArgs.err = message
+            } else {
+                Object.assign(objArgs, message)
+            }
+
+            this.logger[level](objArgs, ...params)
+        } else {
+            this.logger[level](objArgs, message, ...params)
+        }
     }
 }

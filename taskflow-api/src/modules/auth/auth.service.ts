@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto.js';
 import { UsersService } from '../users/users.service.js';
 import * as argon2 from 'argon2'
@@ -12,6 +12,8 @@ const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=3,p=4$WrxRevLIn0ZxbNtAivpy
 
 @Injectable()
 export class AuthService {
+    private readonly logger = new Logger(AuthService.name)
+
     constructor(
         private readonly prisma: PrismaService,
         private readonly jwtService: JwtService,
@@ -29,10 +31,14 @@ export class AuthService {
     async register(dto: RegisterDto) {
         const hash = await argon2.hash(dto.password)
 
-        await this.usersService.create({
+        const user = await this.usersService.create({
             email: dto.email,
             name: dto.name,
             passwordHash: hash
+        })
+
+        this.logger.log('User registered', {
+            userId: user.id
         })
     }
 
@@ -48,20 +54,26 @@ export class AuthService {
         const refreshToken = this.generateRefreshToken()
         const refreshTokenHash = this.hashRefreshToken(refreshToken)
 
-        const { expiresAt } = await this.prisma.session.create({
+        const session = await this.prisma.session.create({
             data: {
                 userId: user.id,
                 refreshTokenHash,
             },
-            select: { expiresAt: true }
+            select: {
+                expiresAt: true,
+                userId: true
+            }
+        })
+
+        this.logger.log('User logged in', {
+            userId: session.userId
         })
 
         return {
             accessToken,
             refreshToken,
-            expiresAt
+            expiresAt: session.expiresAt
         }
-
     }
 
     async refresh(refreshToken?: string) {
@@ -88,6 +100,10 @@ export class AuthService {
 
             const accessToken = await this.jwtService.signAsync({ sub: session.userId })
 
+            this.logger.debug('Session refreshed', {
+                userId: session.userId
+            })
+
             return {
                 accessToken,
                 refreshToken: newRefreshToken,
@@ -106,14 +122,21 @@ export class AuthService {
     async logout(refreshToken?: string) {
         if (!refreshToken) return
 
-        await this.prisma.session.updateMany({
+        const [session] = await this.prisma.session.updateManyAndReturn({
             where: {
                 refreshTokenHash: this.hashRefreshToken(refreshToken),
                 revokedAt: null
             },
             data: {
                 revokedAt: new Date()
+            },
+            select: {
+                userId: true
             }
+        })
+
+        this.logger.log('Session revoked', {
+            userId: session.userId
         })
     }
 }

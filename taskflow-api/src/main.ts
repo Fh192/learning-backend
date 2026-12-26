@@ -4,10 +4,15 @@ import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { ConfigService } from '@nestjs/config';
+import { LoggerService } from './common/logger/logger.service.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true
+  });
   const configService = app.get(ConfigService)
+
+  app.useLogger(app.get(LoggerService))
 
   app.enableCors({
     origin: configService.getOrThrow<string[]>('CORS_ORIGINS'),
