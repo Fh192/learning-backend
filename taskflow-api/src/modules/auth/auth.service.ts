@@ -130,6 +130,8 @@ export class AuthService {
             }
         })
 
-        this.logger.log({ userId: session?.userId }, 'Session revoked')
+        if (!session) return
+
+        this.logger.log({ userId: session.userId }, 'Session revoked')
     }
 }

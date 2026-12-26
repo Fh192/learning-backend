@@ -2,7 +2,6 @@ import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logge
 import type { Request, Response } from 'express';
 import { getRequestId } from '../request-context.js';
 import { PrismaExceptionMapper } from '../mappers/prisma-exception-mapper.js';
-import { LoggerService } from '../logger/logger.service.js';
 
 const extractDetailsFromException = (exception: unknown) => {
     if (!(exception instanceof HttpException)) return []

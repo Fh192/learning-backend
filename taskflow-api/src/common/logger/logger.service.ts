@@ -6,7 +6,7 @@ import { getRequestId } from '../request-context.js';
 
 @Injectable()
 export class LoggerService implements NestLoggerService {
-    private logger: pino.Logger
+    private readonly logger: pino.Logger
 
     constructor(
         @Inject(MODULE_OPTIONS_TOKEN)
