@@ -6,7 +6,7 @@ import { getRequestId } from '../request-context.js';
 
 @Injectable()
 export class LoggerService implements NestLoggerService {
-    private logger: pino.Logger<never, boolean>
+    private logger: pino.Logger
 
     constructor(
         @Inject(MODULE_OPTIONS_TOKEN)
@@ -14,6 +14,20 @@ export class LoggerService implements NestLoggerService {
     ) {
         this.logger = pino({
             ...this.options,
+            redact: {
+                paths: [
+                    'password',
+                    'passwordHash',
+                    'accessToken',
+                    'refreshToken',
+                    'refreshTokenHash',
+                    'headers.authorization',
+                    'headers.cookie',
+                    'body.password',
+                    'body.refreshToken',
+                ],
+                censor: '[REDACTED]'
+            },
             mixin() {
                 return {
                     requestId: getRequestId()
