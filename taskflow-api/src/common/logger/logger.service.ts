@@ -36,49 +36,60 @@ export class LoggerService implements NestLoggerService {
         })
     }
 
-    verbose(message: any, ...optionalParams: any[]) {
+    verbose(message: unknown, ...optionalParams: unknown[]) {
         this.call('trace', message, ...optionalParams)
     }
 
-    debug(message: any, ...optionalParams: any[]) {
+    debug(message: unknown, ...optionalParams: unknown[]) {
         this.call('debug', message, ...optionalParams)
     }
 
-    log(message: any, ...optionalParams: any[]) {
+    log(message: unknown, ...optionalParams: unknown[]) {
         this.call('info', message, ...optionalParams)
     }
 
-    warn(message: any, ...optionalParams: any[]) {
+    warn(message: unknown, ...optionalParams: unknown[]) {
         this.call('warn', message, ...optionalParams)
     }
 
-    error(message: any, ...optionalParams: any[]) {
+    error(message: unknown, ...optionalParams: unknown[]) {
         this.call('error', message, ...optionalParams)
     }
 
-    fatal(message: any, ...optionalParams: any[]) {
+    fatal(message: unknown, ...optionalParams: unknown[]) {
         this.call('fatal', message, ...optionalParams)
     }
 
-    private call(level: pino.Level, message: any, ...optionalParams: any[]) {
-        const objArgs: Record<string, any> = {}
-        const params: any[] = []
+    private isStack(value: unknown): value is string {
+        return typeof value === 'string' && /\n[ \t]+at /.test(value)
+    }
 
-        if (optionalParams.length !== 0) {
-            objArgs.context = optionalParams.at(-1)
-            params.push(...optionalParams.slice(0, -1))
+    private call(level: pino.Level, message: unknown, ...params: unknown[]) {
+        const fields: Record<string, unknown> = {}
+        const last = params.at(-1)
+        const isError = level === 'error' || level === 'fatal'
+
+        // Nest appends the logger context after the Pino arguments.
+        if (typeof last === 'string' && !(isError && this.isStack(last))) {
+            fields.context = params.pop()
         }
 
-        if (typeof message === 'object') {
-            if (message instanceof Error) {
-                objArgs.err = message
-            } else {
-                Object.assign(objArgs, message)
-            }
-
-            this.logger[level](objArgs, ...params)
-        } else {
-            this.logger[level](objArgs, message, ...params)
+        if (isError && typeof message === 'string' && params.length === 1 && this.isStack(params[0])) {
+            const err = new Error(message)
+            err.stack = params[0]
+            this.logger[level]({ ...fields, err })
+            return
         }
+
+        if (message !== null && typeof message === 'object') {
+            const data = message instanceof Error ? { err: message } : message
+            const metadata: Record<string, unknown> = { ...data, ...fields }
+            delete metadata.requestId
+            const [format, ...args] = params
+            this.logger[level](metadata, typeof format === 'string' ? format : undefined, ...args)
+            return
+        }
+
+        this.logger[level](fields, String(message), ...params)
     }
 }

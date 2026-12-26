@@ -1,11 +1,10 @@
-import { Injectable, NestMiddleware } from "@nestjs/common";
+import { Injectable, Logger, NestMiddleware } from "@nestjs/common";
 import type { NextFunction, Request, Response } from 'express';
-import { LoggerService } from "../logger/logger.service.js";
 import { getLogLevel } from "../logger/get-log-level.util.js";
 
 @Injectable()
 export class LoggingMiddleware implements NestMiddleware<Request, Response> {
-    constructor(private readonly logger: LoggerService) { }
+    private readonly logger = new Logger(LoggingMiddleware.name)
 
     use(req: Request, res: Response, next: NextFunction) {
         const start = performance.now()

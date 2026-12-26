@@ -37,9 +37,7 @@ export class AuthService {
             passwordHash: hash
         })
 
-        this.logger.log('User registered', {
-            userId: user.id
-        })
+        this.logger.log({ userId: user.id }, 'User registered')
     }
 
     async login(dto: LoginDto) {
@@ -47,6 +45,7 @@ export class AuthService {
         const isCorrectPassword = await argon2.verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, dto.password)
 
         if (!isCorrectPassword || !user?.passwordHash) {
+            this.logger.warn({ userId: user?.id }, 'Login failed. Invalid credentials')
             throw new UnauthorizedException('Invalid credentials')
         }
 
@@ -65,9 +64,7 @@ export class AuthService {
             }
         })
 
-        this.logger.log('User logged in', {
-            userId: session.userId
-        })
+        this.logger.log({ userId: session.userId }, 'User logged in')
 
         return {
             accessToken,
@@ -100,9 +97,7 @@ export class AuthService {
 
             const accessToken = await this.jwtService.signAsync({ sub: session.userId })
 
-            this.logger.debug('Session refreshed', {
-                userId: session.userId
-            })
+            this.logger.debug({ userId: session.userId }, 'Session refreshed')
 
             return {
                 accessToken,
@@ -135,8 +130,6 @@ export class AuthService {
             }
         })
 
-        this.logger.log('Session revoked', {
-            userId: session.userId
-        })
+        this.logger.log({ userId: session?.userId }, 'Session revoked')
     }
 }

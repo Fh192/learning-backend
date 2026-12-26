@@ -1,4 +1,4 @@
-import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
+import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { getRequestId } from '../request-context.js';
 import { PrismaExceptionMapper } from '../mappers/prisma-exception-mapper.js';
@@ -18,7 +18,7 @@ const extractDetailsFromException = (exception: unknown) => {
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
-    constructor(private readonly logger: LoggerService) { }
+    private readonly logger = new Logger(GlobalExceptionFilter.name)
 
     catch(e: unknown, host: ArgumentsHost) {
         const exception = PrismaExceptionMapper.map(e) ?? e
