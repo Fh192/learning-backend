@@ -21,6 +21,8 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { LoggerModule } from './common/logger/logger.module.js';
 import { levels } from 'pino'
 import { HealthModule } from './modules/health/health.module.js';
+import { MetricsModule } from './modules/metrics/metrics.module.js';
+import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
 
 @Module({
   imports: [
@@ -90,7 +92,8 @@ import { HealthModule } from './modules/health/health.module.js';
         })
       }),
     }),
-    HealthModule
+    HealthModule,
+    MetricsModule
   ],
   controllers: [AppController],
   providers: [
@@ -108,5 +111,6 @@ import { HealthModule } from './modules/health/health.module.js';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(RequestIdMiddleware, LoggingMiddleware).forRoutes('*')
+    consumer.apply(MetricsMiddleware).exclude('/metrics', '/health/*').forRoutes('*')
   }
 }
