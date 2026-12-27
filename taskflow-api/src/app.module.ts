@@ -111,6 +111,6 @@ import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(RequestIdMiddleware, LoggingMiddleware).forRoutes('*')
-    consumer.apply(MetricsMiddleware).exclude('/metrics', '/health/*').forRoutes('*')
+    consumer.apply(MetricsMiddleware).exclude('/metrics', '/health/{*path}').forRoutes('*')
   }
 }
