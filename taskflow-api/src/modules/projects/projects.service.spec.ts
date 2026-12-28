@@ -58,7 +58,9 @@ describe('ProjectsService', () => {
             workspaceAccessService.assertAccess.mockResolvedValue(undefined)
             prisma.project.create.mockResolvedValue(project)
 
-            await expect(projectsService.create(currentUserId, data)).resolves.toEqual(project)
+            await expect(
+                projectsService.create(currentUserId, data)
+            ).resolves.toEqual(project)
             expect(prisma.project.create).toHaveBeenCalledWith({ data })
             expect(workspaceAccessService.assertAccess).toHaveBeenCalledWith(
                 data.workspaceId,
@@ -70,17 +72,21 @@ describe('ProjectsService', () => {
         it('throws ForbiddenException if user does not have access', async () => {
             workspaceAccessService.assertAccess.mockRejectedValue(new ForbiddenException())
 
-            await expect(projectsService.create(currentUserId, data)).rejects.toThrow(ForbiddenException)
+            await expect(
+                projectsService.create(currentUserId, data)
+            ).rejects.toThrow(ForbiddenException)
             expect(prisma.project.create).not.toHaveBeenCalled()
         })
     })
 
-    describe('findOne', async () => {
+    describe('findOne', () => {
         it('returns project if user has access', async () => {
             workspaceAccessService.assertAccess.mockResolvedValue(undefined)
             prisma.project.findUniqueOrThrow.mockResolvedValue(project)
 
-            await expect(projectsService.findOne(project.id, currentUserId)).resolves.toEqual(project)
+            await expect(
+                projectsService.findOne(project.id, currentUserId)
+            ).resolves.toEqual(project)
             expect(prisma.project.findUniqueOrThrow).toHaveBeenCalledWith({ where: { id: project.id } })
             expect(workspaceAccessService.assertAccess).toHaveBeenCalledWith(
                 project.workspaceId,
@@ -93,14 +99,19 @@ describe('ProjectsService', () => {
             workspaceAccessService.assertAccess.mockRejectedValue(new ForbiddenException())
             prisma.project.findUniqueOrThrow.mockResolvedValue(project)
 
-            await expect(projectsService.findOne(project.id, currentUserId)).rejects.toThrow(ForbiddenException)
+            await expect(
+                projectsService.findOne(project.id, currentUserId)
+            ).rejects.toThrow(ForbiddenException)
         })
 
         it('do not call assertAccess if project not found ', async () => {
-            workspaceAccessService.assertAccess.mockRejectedValue(undefined)
-            prisma.project.findUniqueOrThrow.mockThrow(PrismaClientKnownRequestError)
+            const error = new Error('Project not found')
 
-            await expect(projectsService.findOne(project.id, currentUserId)).rejects.toThrow()
+            prisma.project.findUniqueOrThrow.mockRejectedValue(error)
+
+            await expect(
+                projectsService.findOne(project.id, currentUserId)
+            ).rejects.toBe(error)
             expect(workspaceAccessService.assertAccess).not.toHaveBeenCalled()
         })
     })
