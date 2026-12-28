@@ -23,5 +23,4 @@ export class WorkspaceAccessService {
             throw new ForbiddenException()
         }
     }
-
 }
