@@ -11,7 +11,6 @@ describe('WorkspaceAccessService', () => {
     const prisma = {
         membership: {
             findUnique: vi.fn(),
-            assertAccess: vi.fn()
         }
     }
 
@@ -29,9 +28,13 @@ describe('WorkspaceAccessService', () => {
             const result = await service.getRole(workspaceId, userId)
 
             expect(result).toBe(role)
+            expect(prisma.membership.findUnique).toHaveBeenCalledWith({
+                where: { userId_workspaceId: { workspaceId, userId }, },
+                select: { role: true }
+            })
         })
 
-        it('returns un undefined when user not exists', async () => {
+        it('returns undefined when membership does not exist', async () => {
             prisma.membership.findUnique.mockResolvedValue(null)
 
             const result = await service.getRole(workspaceId, userId)
@@ -41,17 +44,12 @@ describe('WorkspaceAccessService', () => {
     })
 
     describe('assertAccess', () => {
+
         describe('[ADMIN, OWNER] roles', () => {
             const roles = [MembershipRole.ADMIN, MembershipRole.OWNER]
 
-            it('user with ADMIN role has access', async () => {
-                prisma.membership.findUnique.mockResolvedValue({ role: MembershipRole.ADMIN })
-
-                await expect(service.assertAccess(workspaceId, userId, roles)).resolves.toBeUndefined()
-            })
-
-            it('user with OWNER role has access', async () => {
-                prisma.membership.findUnique.mockResolvedValue({ role: MembershipRole.OWNER })
+            it.each([MembershipRole.ADMIN, MembershipRole.OWNER])('allow access for %s', async (role) => {
+                prisma.membership.findUnique.mockResolvedValue({ role })
 
                 await expect(service.assertAccess(workspaceId, userId, roles)).resolves.toBeUndefined()
             })
