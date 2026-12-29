@@ -1,37 +1,19 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import helmet from 'helmet';
+import { configureApp } from './configure-app.js';
 import { ConfigService } from '@nestjs/config';
-import { LoggerService } from './common/logger/logger.service.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true
   });
-  const configService = app.get(ConfigService)
 
-  app.useLogger(app.get(LoggerService))
-
-  app.enableCors({
-    origin: configService.getOrThrow<string[]>('CORS_ORIGINS'),
-    methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-    allowedHeaders: ['x-request-id', 'x-csrf-protection', 'authorization', 'content-type'],
-    credentials: true,
-    maxAge: 600
-  })
-
-  app.use(helmet())
-
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    transform: true,
-    forbidNonWhitelisted: true
-  }))
+  configureApp(app)
 
   app.enableShutdownHooks()
 
+  const configService = app.get(ConfigService)
   const config = new DocumentBuilder()
     .setTitle('Taskflow API')
     .setDescription('Taskflow API Description')
@@ -43,4 +25,5 @@ async function bootstrap() {
 
   await app.listen(configService.getOrThrow<number>('PORT'));
 }
+
 await bootstrap();
