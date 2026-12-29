@@ -20,7 +20,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:integration": "dotenv run -f .env.test --override -- vitest run --config vitest.config.integration.ts",
-    "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:e2e": "dotenv run -f .env.test --override -- vitest run --config vitest.config.e2e.ts",
     "migrate:create": "prisma migrate dev --config prisma7.config.ts --create-only",
     "migrate:dev": "prisma migrate dev --config prisma7.config.ts",
     "migrate:test": "dotenv run -f .env.test --override -- prisma migrate deploy --config prisma7.config.integration.ts",

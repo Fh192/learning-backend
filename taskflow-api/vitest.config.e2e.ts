@@ -1,4 +1,7 @@
 import { defineConfig } from 'vitest/config';
+import { setupIntegration } from './test/setup-integration.js';
+
+setupIntegration()
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -6,5 +9,6 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    fileParallelism: false
   },
 });
