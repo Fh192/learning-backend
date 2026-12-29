@@ -11,6 +11,8 @@ async function bootstrap() {
 
   configureApp(app)
 
+  app.enableShutdownHooks()
+
   const configService = app.get(ConfigService)
   const config = new DocumentBuilder()
     .setTitle('Taskflow API')

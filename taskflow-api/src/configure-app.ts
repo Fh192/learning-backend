@@ -23,6 +23,4 @@ export const configureApp = (app: INestApplication) => {
         transform: true,
         forbidNonWhitelisted: true
     }))
-
-    app.enableShutdownHooks()
 }
