@@ -12,7 +12,7 @@ export class UsersController {
 
   @Get('me')
   findMe(@CurrentUser() { id }: AuthenticatedUser) {
-    return this.usersService.findOne(id)
+    return this.usersService.findOne(id, true)
   }
 
   @Patch('me')
