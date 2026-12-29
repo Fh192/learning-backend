@@ -183,6 +183,7 @@ describe('Auth E2E', () => {
             const { value: newRefreshToken } = getRefreshCookie(refreshResponse)
 
             expect(refreshResponse.body).toMatchObject({ accessToken: expect.any(String) })
+            expect(newRefreshToken).not.toBe('')
             expect(oldRefreshToken).not.toBe(newRefreshToken)
         })
 
