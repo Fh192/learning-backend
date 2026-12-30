@@ -23,6 +23,7 @@ import { levels } from 'pino'
 import { HealthModule } from './modules/health/health.module.js';
 import { MetricsModule } from './modules/metrics/metrics.module.js';
 import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
+import { RedisModule } from './modules/redis/redis.module.js';
 
 @Module({
   imports: [
@@ -50,7 +51,8 @@ import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
 
           return error ? helpers.error('string.uri') : urls
         }),
-        LOG_LEVEL: Joi.string().equal(...Object.values(levels.labels)).default('info')
+        LOG_LEVEL: Joi.string().equal(...Object.values(levels.labels)).default('info'),
+        REDIS_URL: Joi.string().required()
       })
     }),
     MailModule.forRootAsync({
@@ -93,7 +95,8 @@ import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
       }),
     }),
     HealthModule,
-    MetricsModule
+    MetricsModule,
+    RedisModule
   ],
   controllers: [AppController],
   providers: [
