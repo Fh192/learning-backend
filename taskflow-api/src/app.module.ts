@@ -52,7 +52,7 @@ import { RedisModule } from './modules/redis/redis.module.js';
           return error ? helpers.error('string.uri') : urls
         }),
         LOG_LEVEL: Joi.string().equal(...Object.values(levels.labels)).default('info'),
-        REDIS_URL: Joi.string().required()
+        REDIS_URL: Joi.string().uri({ scheme: ['redis', 'rediss'] }).required()
       })
     }),
     MailModule.forRootAsync({

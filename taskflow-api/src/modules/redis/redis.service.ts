@@ -7,14 +7,14 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     readonly client: RedisClientType
     private readonly logger = new Logger(RedisService.name)
 
-    constructor(private readonly configService: ConfigService) {
+    constructor(configService: ConfigService) {
         this.client = createClient({
-            url: this.configService.getOrThrow<string>('REDIS_URL'),
+            url: configService.getOrThrow<string>('REDIS_URL'),
         })
 
         this.client.on('error', (error) => {
             this.logger.error(error)
-        }).on('connect', () => {
+        }).on('ready', () => {
             this.logger.log('Redis connected')
         })
     }
