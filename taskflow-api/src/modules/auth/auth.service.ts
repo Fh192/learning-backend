@@ -92,6 +92,7 @@ export class AuthService {
 
         const newRefreshToken = this.generateRefreshToken()
         const newRefreshTokenHash = this.hashRefreshToken(newRefreshToken)
+        const accessToken = await this.jwtService.signAsync({ sub: session.userId })
 
         const success = await this.sessionsService.rotate(
             refreshTokenHash,
@@ -102,7 +103,6 @@ export class AuthService {
             throw new UnauthorizedException()
         }
 
-        const accessToken = await this.jwtService.signAsync({ sub: session.userId })
 
         this.logger.debug({ userId: session.userId }, 'Session refreshed')
 

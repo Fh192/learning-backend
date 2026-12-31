@@ -1,4 +1,4 @@
-export const refreshScript = `
+export const rotateSessionScript = `
     local exists = redis.call('EXISTS', KEYS[1])
     
     if exists == 0 then 
