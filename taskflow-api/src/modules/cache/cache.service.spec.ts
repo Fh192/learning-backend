@@ -107,5 +107,41 @@ describe('CacheService', () => {
             expect(redis.client.set).toHaveBeenCalledTimes(10)
             expect(factory).toHaveBeenCalledTimes(10)
         })
+
+        it('10 parallel requests rejects if factory throws error once', async () => {
+            redis.client.get.mockResolvedValue(null)
+            const factory = vi.fn().mockRejectedValueOnce(new Error('Failed')).mockResolvedValue(VALUE)
+
+            const result = await Promise.allSettled(Array.from({ length: 10 }, () => {
+                return service.getOrSet(KEY, factory, TTL)
+            }))
+
+            for (const item of result) {
+                expect(item.status).toBe('rejected')
+            }
+        })
+
+        it('calls factory again after a previous factory error', async () => {
+            redis.client.get.mockResolvedValue(null)
+            const factory = vi.fn().mockRejectedValueOnce(new Error('Failed')).mockResolvedValueOnce(VALUE)
+
+            await expect(service.getOrSet(KEY, factory, TTL)).rejects.toThrow()
+
+            const value = await service.getOrSet(KEY, factory, TTL)
+
+            expect(value).toEqual(VALUE)
+            expect(factory).toHaveBeenCalledTimes(2)
+            expect(redis.client.set).toHaveBeenCalledTimes(1)
+        })
+
+        it('calls factory again after a successful cache miss', async () => {
+            redis.client.get.mockResolvedValue(null)
+            const factory = vi.fn().mockResolvedValue(VALUE)
+
+            await expect(service.getOrSet(KEY, factory, TTL)).resolves.toEqual(VALUE)
+            await expect(service.getOrSet(KEY, factory, TTL)).resolves.toEqual(VALUE)
+            expect(factory).toHaveBeenCalledTimes(2)
+            expect(redis.client.set).toHaveBeenCalledTimes(2)
+        })
     })
 })
