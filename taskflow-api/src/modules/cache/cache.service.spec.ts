@@ -1,4 +1,3 @@
-import { ConfigService } from "@nestjs/config"
 import { RedisService } from "../redis/redis.service.js"
 import { CacheService } from "./cache.service.js"
 import { Test } from "@nestjs/testing"
@@ -52,7 +51,16 @@ describe('CacheService', () => {
 
             expect(value).toEqual(VALUE)
             expect(factory).toHaveBeenCalled()
-            expect(redis.client.set).toHaveBeenCalled()
+            expect(redis.client.set).toHaveBeenCalledWith(
+                KEY,
+                JSON.stringify(VALUE),
+                {
+                    expiration: {
+                        type: 'EX',
+                        value: TTL,
+                    },
+                },
+            )
         })
 
         it('factory error', async () => {
@@ -61,6 +69,7 @@ describe('CacheService', () => {
             const factory = vi.fn().mockRejectedValue(err)
 
             await expect(service.getOrSet(KEY, factory, TTL)).rejects.toThrow(err)
+            expect(redis.client.set).not.toHaveBeenCalled()
         })
 
         it('false value in cache', async () => {
