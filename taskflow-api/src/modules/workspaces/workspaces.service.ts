@@ -4,15 +4,33 @@ import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { MembershipRole, TaskStatus } from '../../generated/prisma/enums.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
+import { CacheService } from '../cache/cache.service.js';
+import { WorkspacesModule } from './workspaces.module.js';
 
 @Injectable()
 export class WorkspacesService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService
+  ) { }
+
+  private getRedisKey(id: string) {
+    return `workspace:${id}`
+  }
 
   async findOne(id: string) {
-    return this.prisma.workspace.findUniqueOrThrow({
+    const key = this.getRedisKey(id)
+    const cached = await this.cache.get<WorkspacesModule>(key)
+
+    if (cached) return cached
+
+    const workspace = await this.prisma.workspace.findUniqueOrThrow({
       where: { id },
     });
+
+    await this.cache.set(key, workspace, 300)
+
+    return workspace
   }
 
   async create(userId: string, data: CreateWorkspaceDto) {
@@ -30,16 +48,24 @@ export class WorkspacesService {
   }
 
   async update(id: string, data: UpdateWorkspaceDto) {
-    return await this.prisma.workspace.update({
+    const workspace = await this.prisma.workspace.update({
       where: { id },
       data,
     });
+
+    await this.cache.del(this.getRedisKey(id))
+
+    return workspace
   }
 
   async delete(id: string) {
-    return this.prisma.workspace.delete({
+    const workspace = await this.prisma.workspace.delete({
       where: { id },
     });
+
+    await this.cache.del(this.getRedisKey(id))
+
+    return workspace
   }
 
   async transferOwnership(workspaceId: string, currentOwnerId: string, data: TransferOwnershipDto) {
