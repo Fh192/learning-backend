@@ -61,9 +61,7 @@ export class SessionsService {
     }
 
     async revoke(tokenHash: string): Promise<void> {
-        const session = await this.execute(
-            () => this.redis.client.getDel(this.getRedisKey(tokenHash)).then(this.deserialize)
-        )
+        const session = await this.consume(tokenHash)
 
         if (session !== null) {
             this.logger.log({ userId: session.userId }, 'Session revoked')

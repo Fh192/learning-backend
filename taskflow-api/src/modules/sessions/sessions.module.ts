@@ -4,6 +4,7 @@ import { RedisModule } from '../redis/redis.module.js';
 
 @Module({
   providers: [SessionsService],
-  imports: [RedisModule]
+  imports: [RedisModule],
+  exports: [SessionsService]
 })
 export class SessionsModule { }

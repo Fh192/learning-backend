@@ -83,14 +83,13 @@ export class AuthService {
             throw new UnauthorizedException()
         }
 
-        const newRefreshToken = this.generateRefreshToken()
+        const userExists = await this.usersService.exists(session.userId)
 
-        const [, userError] = await tryCatch(this.usersService.findOne(session.userId))
-
-        if (userError) {
+        if (!userExists) {
             throw new UnauthorizedException()
         }
 
+        const newRefreshToken = this.generateRefreshToken()
         await this.sessionsService.create(
             this.hashRefreshToken(newRefreshToken),
             session
@@ -103,7 +102,7 @@ export class AuthService {
         return {
             accessToken,
             refreshToken: newRefreshToken,
-            expiresAt: session.expiresAt
+            expiresAt: new Date(session.expiresAt)
         }
     }
 
