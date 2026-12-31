@@ -1,6 +1,7 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service.js';
 import { Session } from './interfaces/session.interface.js';
+import { refreshScript } from './constants/lua.js';
 
 @Injectable()
 export class SessionsService {
@@ -44,6 +45,19 @@ export class SessionsService {
         )
 
         this.logger.log({ userId: session.userId }, 'Session created')
+    }
+
+    async rotate(
+        oldTokenHash: string,
+        newTokenHash: string
+    ) {
+        const result = await this.execute(
+            () => this.redis.client.eval(refreshScript, {
+                keys: [this.getRedisKey(oldTokenHash), this.getRedisKey(newTokenHash)],
+            })
+        )
+
+        return result === 1
     }
 
     async find(tokenHash: string): Promise<Session | null> {
