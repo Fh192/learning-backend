@@ -35,6 +35,24 @@ export class CacheService {
         }
     }
 
+    async getOrSet<T>(
+        key: string,
+        factory: () => Promise<T>,
+        ttl: number
+    ): Promise<T> {
+        const cached = await this.get<T>(key)
+
+        if (cached !== null) {
+            return cached
+        }
+
+        const value = await factory()
+
+        await this.set(key, value, ttl)
+
+        return value
+    }
+
     async del(key: string) {
         try {
             await this.redis.client.del(key)

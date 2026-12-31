@@ -1,0 +1,76 @@
+import { ConfigService } from "@nestjs/config"
+import { RedisService } from "../redis/redis.service.js"
+import { CacheService } from "./cache.service.js"
+import { Test } from "@nestjs/testing"
+import { CacheModule } from "./cache.module.js"
+
+describe('CacheService', () => {
+    let service: CacheService
+
+    const redis = {
+        client: {
+            get: vi.fn(),
+            set: vi.fn(),
+            del: vi.fn()
+        }
+    }
+
+    beforeEach(async () => {
+        vi.clearAllMocks()
+
+        const module = await Test.createTestingModule({
+            imports: [CacheModule]
+        })
+            .overrideProvider(RedisService)
+            .useValue(redis)
+            .compile()
+
+        service = module.get(CacheService)
+    })
+
+    describe('getOrSet', () => {
+        const KEY = 'test:1'
+        const VALUE = { test: true }
+        const TTL = 60
+
+        it('Cache Hit', async () => {
+            redis.client.get.mockResolvedValue(JSON.stringify(VALUE))
+
+            const factory = vi.fn().mockResolvedValue(VALUE)
+            const value = await service.getOrSet(KEY, factory, TTL)
+
+            expect(value).toEqual(VALUE)
+            expect(factory).not.toHaveBeenCalled()
+            expect(redis.client.set).not.toHaveBeenCalled()
+        })
+
+        it('Cache Miss', async () => {
+            redis.client.get.mockResolvedValue(null)
+
+            const factory = vi.fn().mockResolvedValue(VALUE)
+            const value = await service.getOrSet(KEY, factory, TTL)
+
+            expect(value).toEqual(VALUE)
+            expect(factory).toHaveBeenCalled()
+            expect(redis.client.set).toHaveBeenCalled()
+        })
+
+        it('factory error', async () => {
+            redis.client.get.mockResolvedValue(null)
+            const err = new Error('Factory error')
+            const factory = vi.fn().mockRejectedValue(err)
+
+            await expect(service.getOrSet(KEY, factory, TTL)).rejects.toThrow(err)
+        })
+
+        it('false value in cache', async () => {
+            redis.client.get.mockResolvedValue('false')
+            const factory = vi.fn().mockResolvedValue(false)
+
+            const value = await service.getOrSet(KEY, factory, TTL)
+
+            expect(value).toBe(false)
+            expect(factory).not.toHaveBeenCalled()
+        })
+    })
+})
