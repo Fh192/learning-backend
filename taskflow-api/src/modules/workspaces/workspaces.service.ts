@@ -5,7 +5,7 @@ import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { MembershipRole, TaskStatus } from '../../generated/prisma/enums.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 import { CacheService } from '../cache/cache.service.js';
-import { WorkspacesModule } from './workspaces.module.js';
+import { Workspace } from '../../generated/prisma/client.js';
 
 @Injectable()
 export class WorkspacesService {
@@ -20,9 +20,9 @@ export class WorkspacesService {
 
   async findOne(id: string) {
     const key = this.getRedisKey(id)
-    const cached = await this.cache.get<WorkspacesModule>(key)
+    const cached = await this.cache.get<Workspace>(key)
 
-    if (cached) return cached
+    if (cached !== null) return cached
 
     const workspace = await this.prisma.workspace.findUniqueOrThrow({
       where: { id },

@@ -23,8 +23,6 @@ import { levels } from 'pino'
 import { HealthModule } from './modules/health/health.module.js';
 import { MetricsModule } from './modules/metrics/metrics.module.js';
 import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
-import { RedisModule } from './modules/redis/redis.module.js';
-import { CacheModule } from './modules/cache/cache.module.js';
 
 @Module({
   imports: [
@@ -97,8 +95,6 @@ import { CacheModule } from './modules/cache/cache.module.js';
     }),
     HealthModule,
     MetricsModule,
-    RedisModule,
-    CacheModule
   ],
   controllers: [AppController],
   providers: [
