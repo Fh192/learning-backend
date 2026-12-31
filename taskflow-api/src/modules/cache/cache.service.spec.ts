@@ -81,5 +81,31 @@ describe('CacheService', () => {
             expect(value).toBe(false)
             expect(factory).not.toHaveBeenCalled()
         })
+
+        it('10 parallel requests with the same key calls factory and set once', async () => {
+            redis.client.get.mockResolvedValue(null)
+            const factory = vi.fn().mockResolvedValue(VALUE)
+
+            await Promise.all(Array.from({ length: 10 }, () => {
+                return service.getOrSet(KEY, factory, TTL)
+            }))
+
+            expect(redis.client.get).toHaveBeenCalledTimes(1)
+            expect(redis.client.set).toHaveBeenCalledTimes(1)
+            expect(factory).toHaveBeenCalledTimes(1)
+        })
+
+        it('10 parallel requests with different keys calls factory and set 10 times', async () => {
+            redis.client.get.mockResolvedValue(null)
+            const factory = vi.fn().mockResolvedValue(VALUE)
+
+            await Promise.all(Array.from({ length: 10 }, (_, i) => {
+                return service.getOrSet(`${KEY}:${i}`, factory, TTL)
+            }))
+
+            expect(redis.client.get).toHaveBeenCalledTimes(10)
+            expect(redis.client.set).toHaveBeenCalledTimes(10)
+            expect(factory).toHaveBeenCalledTimes(10)
+        })
     })
 })

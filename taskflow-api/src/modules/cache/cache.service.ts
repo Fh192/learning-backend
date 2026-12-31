@@ -4,6 +4,7 @@ import { RedisService } from '../redis/redis.service.js';
 @Injectable()
 export class CacheService {
     private readonly logger = new Logger(CacheService.name)
+    private readonly pending = new Map<string, Promise<unknown>>()
 
     constructor(private readonly redis: RedisService) { }
 
@@ -40,17 +41,31 @@ export class CacheService {
         factory: () => Promise<T>,
         ttl: number
     ): Promise<T> {
-        const cached = await this.get<T>(key)
+        const existing = this.pending.get(key)
 
-        if (cached !== null) {
-            return cached
+        if (existing) {
+            return existing as Promise<T>
         }
 
-        const value = await factory()
+        const promise = (async () => {
+            const cached = await this.get<T>(key)
 
-        await this.set(key, value, ttl)
+            if (cached !== null) {
+                return cached
+            }
 
-        return value
+            const value = await factory()
+            await this.set(key, value, ttl)
+            return value
+        })()
+
+        this.pending.set(key, promise)
+
+        try {
+            return await promise
+        } finally {
+            this.pending.delete(key)
+        }
     }
 
     async del(key: string) {
