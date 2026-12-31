@@ -51,7 +51,8 @@ import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
           return error ? helpers.error('string.uri') : urls
         }),
         LOG_LEVEL: Joi.string().equal(...Object.values(levels.labels)).default('info'),
-        REDIS_URL: Joi.string().uri({ scheme: ['redis', 'rediss'] }).required()
+        REDIS_URL: Joi.string().uri({ scheme: ['redis', 'rediss'] }).required(),
+        REFRESH_TOKEN_TTL: Joi.number().integer().positive().default(2592000)
       })
     }),
     MailModule.forRootAsync({

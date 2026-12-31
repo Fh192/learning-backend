@@ -1,39 +1,72 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service.js';
 import { Session } from './interfaces/session.interface.js';
 
 @Injectable()
 export class SessionsService {
+    private readonly logger = new Logger(SessionsService.name)
+
     constructor(private readonly redis: RedisService) { }
 
     private getRedisKey(hash: string) {
         return `session:${hash}`
     }
 
+    private async execute<T>(
+        operation: () => Promise<T>,
+    ): Promise<T> {
+        try {
+            return await operation();
+        } catch (error) {
+            throw new ServiceUnavailableException(
+                'Session storage unavailable',
+                { cause: error },
+            );
+        }
+    }
+
+    private deserialize(value: string | null): Session | null {
+        return value === null ? null : JSON.parse(value);
+    }
+
     async create(tokenHash: string, session: Session): Promise<void> {
-        await this.redis.client.set(
-            this.getRedisKey(tokenHash),
-            JSON.stringify(session),
-            {
-                expiration: {
-                    type: 'PXAT',
-                    value: session.expiresAt
+        await this.execute(
+            () => this.redis.client.set(
+                this.getRedisKey(tokenHash),
+                JSON.stringify(session),
+                {
+                    expiration: {
+                        type: 'PXAT',
+                        value: session.expiresAt
+                    }
                 }
-            }
+            )
         )
+
+        this.logger.log({ userId: session.userId }, 'Session created')
     }
 
     async find(tokenHash: string): Promise<Session | null> {
-        const session = await this.redis.client.get(this.getRedisKey(tokenHash))
-        return session === null ? session : JSON.parse(session)
+        const session = await this.execute(
+            () => this.redis.client.get(this.getRedisKey(tokenHash))
+        )
+        return this.deserialize(session)
     }
 
     async consume(tokenHash: string): Promise<Session | null> {
-        const session = await this.redis.client.getDel(this.getRedisKey(tokenHash))
-        return session === null ? session : JSON.parse(session)
+        const session = await this.execute(
+            () => this.redis.client.getDel(this.getRedisKey(tokenHash))
+        )
+        return this.deserialize(session)
     }
 
     async revoke(tokenHash: string): Promise<void> {
-        await this.redis.client.del(this.getRedisKey(tokenHash))
+        const session = await this.execute(
+            () => this.redis.client.getDel(this.getRedisKey(tokenHash)).then(this.deserialize)
+        )
+
+        if (session !== null) {
+            this.logger.log({ userId: session.userId }, 'Session revoked')
+        }
     }
 }

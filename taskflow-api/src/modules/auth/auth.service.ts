@@ -5,20 +5,26 @@ import * as argon2 from 'argon2'
 import { LoginDto } from './dto/login.dto.js';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { SessionsService } from '../sessions/sessions.service.js';
+import { ConfigService } from '@nestjs/config';
+import { Session } from '../sessions/interfaces/session.interface.js';
+import { tryCatch } from '../../common/utils/tryCatch.js';
 
 const DUMMY_PASSWORD_HASH = '$argon2id$v=19$m=65536,t=3,p=4$WrxRevLIn0ZxbNtAivpy/w$ndoW0boH9CxiCQEcrMP2XLJMLf4dPFB5T2p9eyWexFs'
 
 @Injectable()
 export class AuthService {
     private readonly logger = new Logger(AuthService.name)
+    private readonly ttl: number
 
     constructor(
-        private readonly prisma: PrismaService,
         private readonly jwtService: JwtService,
-        private readonly usersService: UsersService
-    ) { }
+        private readonly usersService: UsersService,
+        private readonly sessionsService: SessionsService,
+        configService: ConfigService
+    ) {
+        this.ttl = configService.getOrThrow<number>('REFRESH_TOKEN_TTL')
+    }
 
     private generateRefreshToken() {
         return randomBytes(32).toString('base64url')
@@ -52,86 +58,60 @@ export class AuthService {
         const accessToken = await this.jwtService.signAsync({ sub: user.id })
         const refreshToken = this.generateRefreshToken()
         const refreshTokenHash = this.hashRefreshToken(refreshToken)
+        const session = {
+            userId: user.id,
+            expiresAt: Date.now() + this.ttl * 1000
+        } satisfies Session
 
-        const session = await this.prisma.session.create({
-            data: {
-                userId: user.id,
-                refreshTokenHash,
-            },
-            select: {
-                expiresAt: true,
-                userId: true
-            }
-        })
+        await this.sessionsService.create(refreshTokenHash, session)
 
         this.logger.log({ userId: session.userId }, 'User logged in')
 
         return {
             accessToken,
             refreshToken,
-            expiresAt: session.expiresAt
+            expiresAt: new Date(session.expiresAt)
         }
     }
 
     async refresh(refreshToken?: string) {
-        try {
-            if (!refreshToken) throw new UnauthorizedException()
+        if (!refreshToken) throw new UnauthorizedException()
 
-            const newRefreshToken = this.generateRefreshToken()
-            const session = await this.prisma.session.update({
-                where: {
-                    refreshTokenHash: this.hashRefreshToken(refreshToken),
-                    revokedAt: null,
-                    expiresAt: {
-                        gt: new Date()
-                    }
-                },
-                data: {
-                    refreshTokenHash: this.hashRefreshToken(newRefreshToken)
-                },
-                select: {
-                    userId: true,
-                    expiresAt: true
-                }
-            })
+        const session = await this.sessionsService.consume(this.hashRefreshToken(refreshToken))
 
-            const accessToken = await this.jwtService.signAsync({ sub: session.userId })
-
-            this.logger.debug({ userId: session.userId }, 'Session refreshed')
-
-            return {
-                accessToken,
-                refreshToken: newRefreshToken,
-                expiresAt: session.expiresAt
-            }
-        } catch (e) {
-            if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-                throw new UnauthorizedException()
-            }
-
-            throw e
+        if (!session) {
+            throw new UnauthorizedException()
         }
 
+        const newRefreshToken = this.generateRefreshToken()
+
+        const [, userError] = await tryCatch(this.usersService.findOne(session.userId))
+
+        if (userError) {
+            throw new UnauthorizedException()
+        }
+
+        await this.sessionsService.create(
+            this.hashRefreshToken(newRefreshToken),
+            session
+        )
+
+        const accessToken = await this.jwtService.signAsync({ sub: session.userId })
+
+        this.logger.debug({ userId: session.userId }, 'Session refreshed')
+
+        return {
+            accessToken,
+            refreshToken: newRefreshToken,
+            expiresAt: session.expiresAt
+        }
     }
 
     async logout(refreshToken?: string) {
         if (!refreshToken) return
 
-        const [session] = await this.prisma.session.updateManyAndReturn({
-            where: {
-                refreshTokenHash: this.hashRefreshToken(refreshToken),
-                revokedAt: null
-            },
-            data: {
-                revokedAt: new Date()
-            },
-            select: {
-                userId: true
-            }
-        })
-
-        if (!session) return
-
-        this.logger.log({ userId: session.userId }, 'Session revoked')
+        await this.sessionsService.revoke(
+            this.hashRefreshToken(refreshToken)
+        )
     }
 }

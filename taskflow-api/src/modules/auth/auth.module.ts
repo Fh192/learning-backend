@@ -2,13 +2,13 @@ import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { UsersModule } from '../users/users.module.js';
-import { PrismaModule } from '../prisma/prisma.module.js';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './guards/auth.guard.js';
 import { RolesGuard } from './guards/roles.guard.js';
 import { WorkspaceAccessModule } from '../workspace-access/workspace-access.module.js';
+import { SessionsModule } from '../sessions/sessions.module.js';
 
 @Module({
   controllers: [AuthController],
@@ -24,7 +24,6 @@ import { WorkspaceAccessModule } from '../workspace-access/workspace-access.modu
     AuthService
   ],
   imports: [
-    PrismaModule,
     UsersModule,
     WorkspaceAccessModule,
     JwtModule.registerAsync({
@@ -36,7 +35,8 @@ import { WorkspaceAccessModule } from '../workspace-access/workspace-access.modu
           expiresIn: '15m'
         }
       })
-    })
+    }),
+    SessionsModule
   ]
 })
 export class AuthModule { }
