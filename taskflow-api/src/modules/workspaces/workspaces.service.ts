@@ -1,16 +1,20 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { MembershipRole, TaskStatus } from '../../generated/prisma/enums.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 import { CacheService } from '../cache/cache.service.js';
+import { PubSubService } from '../pub-sub/pub-sub.service.js';
 
 @Injectable()
 export class WorkspacesService {
+  private readonly logger = new Logger(WorkspacesService.name)
+
   constructor(
     private readonly prisma: PrismaService,
-    private readonly cache: CacheService
+    private readonly cache: CacheService,
+    private readonly pubSub: PubSubService
   ) { }
 
   private getRedisKey(id: string) {
@@ -47,7 +51,18 @@ export class WorkspacesService {
       data,
     });
 
-    await this.cache.del(this.getRedisKey(id))
+    const [, pubResult] = await Promise.allSettled([
+      this.cache.del(this.getRedisKey(id)),
+      this.pubSub.publish('workspace.updated', {
+        workspaceId: workspace.id,
+        name: workspace.name,
+        updatedAt: workspace.updatedAt,
+      })
+    ])
+
+    if (pubResult.status === 'rejected') {
+      this.logger.error(pubResult.reason, 'Failed to publish event')
+    }
 
     return workspace
   }
