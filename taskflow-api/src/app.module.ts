@@ -23,6 +23,8 @@ import { levels } from 'pino'
 import { HealthModule } from './modules/health/health.module.js';
 import { MetricsModule } from './modules/metrics/metrics.module.js';
 import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
+import { RedisThrottlerStorage } from './modules/rate-limit/redis-throttler.storage.js';
+import { RateLimitModule } from './modules/rate-limit/rate-limit.module.js';
 
 @Module({
   imports: [
@@ -68,14 +70,21 @@ import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
     AuthModule,
     WorkspaceAccessModule,
     ThrottlerModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => [
-        {
-          ttl: configService.getOrThrow<number>('THROTTLER_TTL'),
-          limit: configService.getOrThrow<number>('THROTTLER_LIMIT'),
-        }
-      ]
+      imports: [ConfigModule, RateLimitModule],
+      inject: [ConfigService, RedisThrottlerStorage],
+      useFactory: (
+        configService: ConfigService,
+        storage: RedisThrottlerStorage
+      ) => ({
+        throttlers: [
+          {
+            ttl: configService.getOrThrow<number>('THROTTLER_TTL'),
+            limit: configService.getOrThrow<number>('THROTTLER_LIMIT'),
+            blockDuration: 0
+          }
+        ],
+        storage
+      })
     }),
     LoggerModule.forRootAsync({
       imports: [ConfigModule],
@@ -96,6 +105,7 @@ import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
     }),
     HealthModule,
     MetricsModule,
+    RateLimitModule
   ],
   controllers: [AppController],
   providers: [
