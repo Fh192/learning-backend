@@ -3,6 +3,7 @@ import { RedisService } from '../redis/redis.service.js';
 import { DistributedLockService } from '../distributed-lock/distributed-lock.service.js';
 import { setTimeout as sleep } from 'node:timers/promises'
 import { LockAlreadyAcquiredError } from '../distributed-lock/errors/lock-already-acquired.error.js';
+import { CACHE_WAIT_TIMEOUT_MS, LOCK_TTL_MS, POLLING_MAX_DELAY_MS, POLLING_MIN_DELAY_MS } from './constants/ttl.js';
 @Injectable()
 export class CacheService {
     private readonly logger = new Logger(CacheService.name)
@@ -55,7 +56,7 @@ export class CacheService {
         try {
             return await this.lock.withLock(
                 `cache:${key}`,
-                5000,
+                LOCK_TTL_MS,
                 async () => {
                     const cached = await this.get<T>(key)
 
@@ -71,7 +72,7 @@ export class CacheService {
             if (err instanceof LockAlreadyAcquiredError) {
                 const result = await this.waitForResult(
                     () => this.get<T>(key),
-                    2000
+                    CACHE_WAIT_TIMEOUT_MS
                 )
 
                 return result ?? factory()
@@ -127,7 +128,10 @@ export class CacheService {
         const deadline = Date.now() + timeout
 
         while (Date.now() < deadline) {
-            const delay = 50 + Math.floor(Math.random() * 50)
+            const delay = POLLING_MIN_DELAY_MS + Math.floor(
+                Math.random() * (POLLING_MAX_DELAY_MS - POLLING_MIN_DELAY_MS)
+            )
+
             await sleep(delay)
 
             const result = await check()
