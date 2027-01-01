@@ -6,6 +6,7 @@ import { MembershipRole, TaskStatus } from '../../generated/prisma/enums.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
 import { CacheService } from '../cache/cache.service.js';
 import { PubSubService } from '../pub-sub/pub-sub.service.js';
+import { WorkspaceUpdatedEvent } from './interfaces/workspace-updated-event.interface.js';
 
 @Injectable()
 export class WorkspacesService {
@@ -56,8 +57,8 @@ export class WorkspacesService {
       this.pubSub.publish('workspace.updated', {
         workspaceId: workspace.id,
         name: workspace.name,
-        updatedAt: workspace.updatedAt,
-      })
+        updatedAt: workspace.updatedAt.toISOString(),
+      } satisfies WorkspaceUpdatedEvent)
     ])
 
     if (pubResult.status === 'rejected') {
