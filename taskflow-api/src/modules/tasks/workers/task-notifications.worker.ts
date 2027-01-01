@@ -3,7 +3,7 @@ import { RedisClientType } from "redis";
 import { RedisService } from "../../redis/redis.service.js";
 import { StreamsService } from "../../streams/streams.service.js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME } from "../constants/worker.constants.js";
+import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_TTL, WORKER_MIN_IDLE_TIME } from "../constants/worker.constants.js";
 import { randomUUID } from "node:crypto";
 
 @Injectable()
@@ -14,6 +14,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
     private running = false
     private consumerLoop?: Promise<void>
+    private lastClaimAt = 0
 
     constructor(
         private readonly redis: RedisService,
@@ -25,7 +26,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
         })
     }
 
-    private async parseMessage({ id, message }: any) {
+    private async handleMessage({ id, message }: any) {
         try {
             this.logger.log({
                 type: message.type,
@@ -38,7 +39,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
                 id
             )
         } catch (err) {
-            this.logger.error(err)
+            this.logger.error({ err, messageId: id }, 'Failed to process message')
         }
     }
 
@@ -52,14 +53,41 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
         for (const stream of streamEntries ?? []) {
             for (const reply of stream.messages) {
-                await this.parseMessage(reply)
+                await this.handleMessage(reply)
             }
         }
+    }
+
+    private async claimPendingMessages() {
+        let cursor = '0-0'
+
+        do {
+            const { nextId, messages } = await this.consumer.xAutoClaim(
+                TASKS_STREAM_NAME,
+                WORKER_STREAM_GROUP_NAME,
+                this.consumerId,
+                WORKER_MIN_IDLE_TIME,
+                cursor,
+                { COUNT: 10 }
+            )
+
+            cursor = nextId
+
+            for (const reply of messages) {
+                await this.handleMessage(reply)
+            }
+        } while (cursor !== '0-0' && this.running)
+
+        this.lastClaimAt = Date.now()
     }
 
     private async consume() {
         while (this.running) {
             try {
+                if (Date.now() - this.lastClaimAt >= WORKER_AUTO_CLAIM_TTL) {
+                    await this.claimPendingMessages()
+                }
+
                 await this.readMessages()
             } catch (err) {
                 this.logger.error(err)
