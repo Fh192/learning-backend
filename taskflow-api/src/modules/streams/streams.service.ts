@@ -29,10 +29,10 @@ export class StreamsService {
             })
         } catch (err) {
             if (err instanceof Error && err.message.includes('BUSYGROUP')) {
-                this.logger.error(err)
-            } else {
-                throw err
+                return
             }
+
+            throw err
         }
     }
 
