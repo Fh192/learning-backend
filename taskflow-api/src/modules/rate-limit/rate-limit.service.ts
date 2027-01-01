@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 export class RateLimitService {
     constructor(private readonly redis: RedisService) { }
 
-    async increment(
+    async incrementFixedWindow(
         key: string,
         ttl: number,
     ): Promise<{
