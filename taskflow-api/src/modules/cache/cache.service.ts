@@ -1,12 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service.js';
-
+import { DistributedLockService } from '../distributed-lock/distributed-lock.service.js';
+import { setTimeout as sleep } from 'node:timers/promises'
+import { LockAlreadyAcquiredError } from '../distributed-lock/errors/lock-already-acquired.error.js';
 @Injectable()
 export class CacheService {
     private readonly logger = new Logger(CacheService.name)
     private readonly pending = new Map<string, Promise<unknown>>()
 
-    constructor(private readonly redis: RedisService) { }
+    constructor(
+        private readonly redis: RedisService,
+        private readonly lock: DistributedLockService
+    ) { }
 
     async get<T>(key: string): Promise<T | null> {
         try {
@@ -47,6 +52,40 @@ export class CacheService {
             return cached
         }
 
+        try {
+            return await this.lock.withLock(
+                `cache:${key}`,
+                5000,
+                async () => {
+                    const cached = await this.get<T>(key)
+
+                    if (cached !== null) {
+                        return cached
+                    }
+
+                    return this.fetchAndCache(key, factory, ttl)
+                }
+            )
+
+        } catch (err) {
+            if (err instanceof LockAlreadyAcquiredError) {
+                const result = await this.waitForResult(
+                    () => this.get<T>(key),
+                    2000
+                )
+
+                return result ?? factory()
+            }
+
+            throw err
+        }
+    }
+
+    private async fetchAndCache<T>(
+        key: string,
+        factory: () => Promise<T>,
+        ttl: number,
+    ): Promise<T> {
         const value = await factory()
         await this.set(key, value, ttl)
         return value
@@ -79,5 +118,25 @@ export class CacheService {
         } catch (err) {
             this.logger.error(err)
         }
+    }
+
+    private async waitForResult<T>(
+        check: () => Promise<T | null>,
+        timeout: number,
+    ): Promise<T | null> {
+        const deadline = Date.now() + timeout
+
+        while (Date.now() < deadline) {
+            const delay = 50 + Math.floor(Math.random() * 50)
+            await sleep(delay)
+
+            const result = await check()
+
+            if (result !== null) {
+                return result
+            }
+        }
+
+        return null
     }
 }

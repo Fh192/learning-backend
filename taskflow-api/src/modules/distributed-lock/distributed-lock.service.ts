@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service.js';
 import { randomUUID } from 'node:crypto';
 import { releaseScript } from './constants/release-lock.lua.js';
+import { LockAlreadyAcquiredError } from './errors/lock-already-acquired.error.js';
+import { tryCatch } from '../../common/utils/tryCatch.js';
 
 @Injectable()
 export class DistributedLockService {
+    private readonly logger = new Logger(DistributedLockService.name)
+
     constructor(private readonly redis: RedisService) { }
 
     private getLockKey(key: string) {
@@ -24,7 +28,7 @@ export class DistributedLockService {
             }
         })
 
-        return result === null ? result : token
+        return result === 'OK' ? token : null
     }
 
     async release(
@@ -38,4 +42,31 @@ export class DistributedLockService {
 
         return result === 1
     }
+
+    async withLock<T>(
+        key: string,
+        ttl: number,
+        factory: () => Promise<T>,
+    ): Promise<T> {
+        const token = await this.acquire(key, ttl)
+
+        if (!token) {
+            throw new LockAlreadyAcquiredError()
+        }
+
+        try {
+            return await factory()
+        } finally {
+            const [success, error] = await tryCatch(
+                this.release(key, token)
+            )
+
+            if (error) {
+                this.logger.error({ key, error }, 'Failed to release lock')
+            } else if (!success) {
+                this.logger.warn({ key }, 'Lock was lost')
+            }
+        }
+    }
+
 }
