@@ -3,8 +3,9 @@ import { RedisClientType } from "redis";
 import { RedisService } from "../../redis/redis.service.js";
 import { StreamsService } from "../../streams/streams.service.js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_TTL, WORKER_MIN_IDLE_TIME } from "../constants/worker.constants.js";
+import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_INTERVAL_MS, WORKER_MIN_IDLE_TIME, moveToDLQScript, WORKER_MAX_ATTEMPTS, TASKS_DLQ_STREAM_NAME } from "../constants/worker.constants.js";
 import { randomUUID } from "node:crypto";
+import { StreamEntry } from "../../streams/interfaces/stream-entry.interface.js";
 
 @Injectable()
 export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
@@ -32,15 +33,29 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
                 type: message.type,
                 payload: JSON.parse(message.payload)
             })
-
-            await this.consumer.xAck(
-                TASKS_STREAM_NAME,
-                WORKER_STREAM_GROUP_NAME,
-                id
-            )
         } catch (err) {
             this.logger.error({ err, messageId: id }, 'Failed to process message')
+            const attempts = await this.getDeliveryCount(id)
+
+            if (attempts && attempts >= WORKER_MAX_ATTEMPTS) {
+                await this.moveToDLQ({
+                    attempts: String(attempts),
+                    error: err instanceof Error ? err.message : 'Unknown error',
+                    failedAt: new Date().toISOString(),
+                    originalId: id,
+                    payload: message.payload,
+                    type: message.type
+                })
+            }
+
+            return
         }
+
+        await this.consumer.xAck(
+            TASKS_STREAM_NAME,
+            WORKER_STREAM_GROUP_NAME,
+            id
+        )
     }
 
     private async readMessages() {
@@ -84,8 +99,9 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
     private async consume() {
         while (this.running) {
             try {
-                if (Date.now() - this.lastClaimAt >= WORKER_AUTO_CLAIM_TTL) {
+                if (Date.now() - this.lastClaimAt >= WORKER_AUTO_CLAIM_INTERVAL_MS) {
                     await this.claimPendingMessages()
+                    if (!this.running) return
                 }
 
                 await this.readMessages()
@@ -94,6 +110,34 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
                 await sleep(1000)
             }
         }
+    }
+
+    private async getDeliveryCount(
+        id: string,
+    ): Promise<number | null> {
+        const [pending] = await this.consumer.xPendingRange(
+            TASKS_STREAM_NAME,
+            WORKER_STREAM_GROUP_NAME,
+            id,
+            id,
+            1
+        )
+
+        return pending?.deliveriesCounter ?? null
+    }
+
+    private async moveToDLQ(entry: StreamEntry): Promise<void> {
+        await this.consumer.eval(moveToDLQScript, {
+            keys: [
+                TASKS_STREAM_NAME,
+                TASKS_DLQ_STREAM_NAME
+            ],
+            arguments: [
+                WORKER_STREAM_GROUP_NAME,
+                entry.originalId,
+                JSON.stringify(entry)
+            ]
+        })
     }
 
     async onModuleInit() {
