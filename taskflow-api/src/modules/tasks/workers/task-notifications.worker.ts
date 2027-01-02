@@ -35,16 +35,14 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
     private async handleMessage({ id, message }: StreamMessage) {
         try {
             const payload = JSON.parse(message.payload)
+            const type = message.type
 
-            switch (message.type) {
+            switch (type) {
                 case TASK_CREATED_EVENT:
                     await this.handleTaskCreated(id, payload)
                     break
                 default:
-                    this.logger.log({
-                        type: message.type,
-                        payload: JSON.parse(message.payload)
-                    })
+                    this.logger.log({ type, payload })
             }
         } catch (err) {
             this.logger.error({ err, messageId: id }, 'Failed to process message')

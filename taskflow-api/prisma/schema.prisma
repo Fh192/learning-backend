@@ -4,8 +4,9 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  previewFeatures = ["partialIndexes"]
+  output          = "../src/generated/prisma"
 }
 
 datasource db {
@@ -163,4 +164,18 @@ model Notification {
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("notifications")
+}
+
+model OutboxEvent {
+  id          String    @id() @default(uuid(7)) @db.Uuid
+  stream      String    @db.Text
+  type        String    @db.Text
+  payload     Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  publishedAt DateTime? @map("published_at") @db.Timestamptz
+  attempts    Int       @default(0) @db.SmallInt
+  lastError   String?   @map("last_error") @db.Text
+
+  @@index([createdAt], where: { publishedAt: null })
+  @@map("outbox_events")
 }

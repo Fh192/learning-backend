@@ -5,8 +5,6 @@ import { UpdateTaskDto } from './dto/update-task.dto.js';
 import { GetTasksDto } from './dto/get-tasks.dto.js';
 import { MembershipRole, Prisma } from '../../generated/prisma/client.js';
 import { OffsetPaginationDto } from '../../common/dto/pagination.dto.js';
-import { StreamsService } from '../streams/streams.service.js';
-import { tryCatch } from '../../common/utils/tryCatch.js';
 import { TASK_CREATED_EVENT, TASKS_STREAM_NAME } from './constants/worker.constants.js';
 import { TaskCreatedNotification } from '../notifications/interfaces/task-created-notification.interface.js';
 
@@ -18,7 +16,6 @@ export class TasksService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly streams: StreamsService
   ) { }
 
   private membershipFilter(userId: string, roles?: MembershipRole[]) {
@@ -113,24 +110,28 @@ export class TasksService {
       throw new ForbiddenException('Creator and assignee must belong to the workspace');
     }
 
-    const task = await this.prisma.task.create({
-      data: {
-        ...data,
-        creatorId
-      }
-    });
+    return this.prisma.$transaction(async tx => {
+      const task = await tx.task.create({
+        data: {
+          ...data,
+          creatorId
+        }
+      });
 
-    const [, streamError] = await tryCatch(this.streams.publish(TASKS_STREAM_NAME, TASK_CREATED_EVENT, {
-      taskId: task.id,
-      creatorId: task.creatorId,
-      assigneeId: task.assigneeId,
-    } satisfies TaskCreatedNotification))
+      await tx.outboxEvent.create({
+        data: {
+          stream: TASKS_STREAM_NAME,
+          type: TASK_CREATED_EVENT,
+          payload: {
+            taskId: task.id,
+            creatorId: task.creatorId,
+            assigneeId: task.assigneeId,
+          } satisfies TaskCreatedNotification
+        }
+      })
 
-    if (streamError) {
-      this.logger.error(streamError)
-    }
-
-    return task
+      return task
+    })
   }
 
   async update(id: string, data: UpdateTaskDto, currentUserId: string) {
