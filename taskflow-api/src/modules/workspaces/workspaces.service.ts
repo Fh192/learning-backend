@@ -1,18 +1,35 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateWorkspaceDto } from './dto/create-workspace.dto.js';
 import { UpdateWorkspaceDto } from './dto/update-workspace.dto.js';
 import { MembershipRole, TaskStatus } from '../../generated/prisma/enums.js';
 import { TransferOwnershipDto } from './dto/transfer-ownership.dto.js';
+import { CacheService } from '../cache/cache.service.js';
+import { PubSubService } from '../pub-sub/pub-sub.service.js';
+import { WorkspaceUpdatedEvent } from './interfaces/workspace-updated-event.interface.js';
 
 @Injectable()
 export class WorkspacesService {
-  constructor(private readonly prisma: PrismaService) { }
+  private readonly logger = new Logger(WorkspacesService.name)
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+    private readonly pubSub: PubSubService
+  ) { }
+
+  private getRedisKey(id: string) {
+    return `workspace:${id}`
+  }
 
   async findOne(id: string) {
-    return this.prisma.workspace.findUniqueOrThrow({
-      where: { id },
-    });
+    return this.cache.getOrSet(
+      this.getRedisKey(id),
+      () => this.prisma.workspace.findUniqueOrThrow({
+        where: { id },
+      }),
+      300
+    )
   }
 
   async create(userId: string, data: CreateWorkspaceDto) {
@@ -30,16 +47,35 @@ export class WorkspacesService {
   }
 
   async update(id: string, data: UpdateWorkspaceDto) {
-    return await this.prisma.workspace.update({
+    const workspace = await this.prisma.workspace.update({
       where: { id },
       data,
     });
+
+    const [, pubResult] = await Promise.allSettled([
+      this.cache.del(this.getRedisKey(id)),
+      this.pubSub.publish('workspace.updated', {
+        workspaceId: workspace.id,
+        name: workspace.name,
+        updatedAt: workspace.updatedAt.toISOString(),
+      } satisfies WorkspaceUpdatedEvent)
+    ])
+
+    if (pubResult.status === 'rejected') {
+      this.logger.error(pubResult.reason, 'Failed to publish event')
+    }
+
+    return workspace
   }
 
   async delete(id: string) {
-    return this.prisma.workspace.delete({
+    const workspace = await this.prisma.workspace.delete({
       where: { id },
     });
+
+    await this.cache.del(this.getRedisKey(id))
+
+    return workspace
   }
 
   async transferOwnership(workspaceId: string, currentOwnerId: string, data: TransferOwnershipDto) {

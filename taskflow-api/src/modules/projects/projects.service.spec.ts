@@ -8,6 +8,7 @@ import { ProjectsModule } from "./projects.module.js"
 import { ProjectsService } from "./projects.service.js"
 import { Test } from '@nestjs/testing'
 import { PrismaClientKnownRequestError } from "../../generated/prisma/internal/prismaNamespace.js"
+import { CacheService } from "../cache/cache.service.js"
 
 describe('ProjectsService', () => {
     let projectsService: ProjectsService
@@ -32,6 +33,13 @@ describe('ProjectsService', () => {
         }
     }
 
+    const cache = {
+        getOrSet: vi.fn(
+            (_key: string, factory: () => Promise<unknown>) => factory()
+        ),
+        del: vi.fn(),
+    }
+
     beforeEach(async () => {
         vi.resetAllMocks()
 
@@ -42,6 +50,8 @@ describe('ProjectsService', () => {
             .useValue(prisma)
             .overrideProvider(WorkspaceAccessService)
             .useValue(workspaceAccessService)
+            .overrideProvider(CacheService)
+            .useValue(cache)
             .compile()
 
         projectsService = module.get(ProjectsService)

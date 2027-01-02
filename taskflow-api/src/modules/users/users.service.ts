@@ -33,6 +33,15 @@ export class UsersService {
         })
     }
 
+    async exists(id: string): Promise<boolean> {
+        const user = await this.prisma.user.findUnique({
+            where: { id },
+            select: { id: true },
+        })
+
+        return user !== null
+    }
+
     async create(data: CreateUserInput) {
         return this.prisma.user.create({
             data: {

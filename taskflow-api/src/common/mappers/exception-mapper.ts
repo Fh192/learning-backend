@@ -1,12 +1,21 @@
 import { BadRequestException, ConflictException, HttpException, NotFoundException } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client.js";
+import { LockAlreadyAcquiredError } from "../../modules/distributed-lock/errors/lock-already-acquired.error.js";
 
-export class PrismaExceptionMapper {
+export class ExceptionMapper {
     static map(exception: unknown): HttpException | undefined {
-        if (!(exception instanceof Prisma.PrismaClientKnownRequestError)) {
-            return undefined
+        if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+            return this.mapPrismaError(exception)
         }
 
+        if (exception instanceof LockAlreadyAcquiredError) {
+            return new ConflictException('Lock already acquired')
+        }
+
+        return undefined
+    }
+
+    private static mapPrismaError(exception: Prisma.PrismaClientKnownRequestError) {
         switch (exception.code) {
             case 'P2000':
                 return new BadRequestException('Value is too long')

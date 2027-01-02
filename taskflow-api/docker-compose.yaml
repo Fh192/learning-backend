@@ -39,6 +39,13 @@ services:
       interval: 2s
       timeout: 5s
       retries: 10
+  redis:
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
 volumes:
   pgdata:
   prometheus_data:
+  redis_data:

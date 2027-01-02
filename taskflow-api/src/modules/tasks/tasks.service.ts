@@ -1,16 +1,22 @@
-import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTaskDto } from './dto/create-task.dto.js';
 import { UpdateTaskDto } from './dto/update-task.dto.js';
 import { GetTasksDto } from './dto/get-tasks.dto.js';
 import { MembershipRole, Prisma } from '../../generated/prisma/client.js';
 import { OffsetPaginationDto } from '../../common/dto/pagination.dto.js';
+import { TASK_CREATED_EVENT, TASKS_STREAM_NAME } from './constants/worker.constants.js';
+import { TaskCreatedNotification } from '../notifications/interfaces/task-created-notification.interface.js';
 
 const managerRoles = [MembershipRole.ADMIN, MembershipRole.OWNER];
 
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) { }
+  private readonly logger = new Logger(TasksService.name)
+
+  constructor(
+    private readonly prisma: PrismaService,
+  ) { }
 
   private membershipFilter(userId: string, roles?: MembershipRole[]) {
     const member = roles ? { userId, role: { in: roles } } : { userId };
@@ -104,10 +110,28 @@ export class TasksService {
       throw new ForbiddenException('Creator and assignee must belong to the workspace');
     }
 
-    const { projectId, title, description, status, priority, dueDate, assigneeId } = data;
-    return this.prisma.task.create({
-      data: { projectId, creatorId, title, description, status, priority, dueDate, assigneeId },
-    });
+    return this.prisma.$transaction(async tx => {
+      const task = await tx.task.create({
+        data: {
+          ...data,
+          creatorId
+        }
+      });
+
+      await tx.outboxEvent.create({
+        data: {
+          stream: TASKS_STREAM_NAME,
+          type: TASK_CREATED_EVENT,
+          payload: {
+            taskId: task.id,
+            creatorId: task.creatorId,
+            assigneeId: task.assigneeId,
+          } satisfies TaskCreatedNotification
+        }
+      })
+
+      return task
+    })
   }
 
   async update(id: string, data: UpdateTaskDto, currentUserId: string) {
