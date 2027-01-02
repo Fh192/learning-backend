@@ -70,11 +70,11 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
         )
     }
 
-    private async handleTaskCreated(id: string, payload: TaskCreatedNotification) {
+    private async handleTaskCreated(eventId: string, payload: TaskCreatedNotification) {
         if (!payload.assigneeId) return
 
         await this.notifications.createTaskAssignedNotification(
-            `${TASKS_STREAM_NAME}:${id}`,
+            `${TASKS_STREAM_NAME}:${eventId}`,
             payload.taskId,
             payload.assigneeId
         )

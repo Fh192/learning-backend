@@ -5,8 +5,8 @@ import { OutboxWorker } from './outbox.worker.js';
 import { StreamsModule } from '../streams/streams.module.js';
 
 @Module({
-  imports: [PrismaModule],
-  providers: [OutboxService, StreamsModule, OutboxWorker],
+  imports: [PrismaModule, StreamsModule],
+  providers: [OutboxService, OutboxWorker],
   exports: [OutboxService]
 })
 export class OutboxModule { }

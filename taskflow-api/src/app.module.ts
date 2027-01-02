@@ -25,6 +25,7 @@ import { MetricsModule } from './modules/metrics/metrics.module.js';
 import { MetricsMiddleware } from './common/middleware/metrics.middleware.js';
 import { RedisThrottlerStorage } from './modules/rate-limit/redis-throttler.storage.js';
 import { RateLimitModule } from './modules/rate-limit/rate-limit.module.js';
+import { OutboxModule } from './modules/outbox/outbox.module.js';
 
 @Module({
   imports: [
@@ -105,7 +106,8 @@ import { RateLimitModule } from './modules/rate-limit/rate-limit.module.js';
     }),
     HealthModule,
     MetricsModule,
-    RateLimitModule
+    RateLimitModule,
+    OutboxModule
   ],
   controllers: [AppController],
   providers: [
