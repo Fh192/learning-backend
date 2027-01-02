@@ -1,4 +1,4 @@
-export interface StreamEntry {
+export interface DLQEntry {
     originalId: string
     type: string
     payload: string

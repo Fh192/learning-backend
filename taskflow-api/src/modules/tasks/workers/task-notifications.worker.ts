@@ -3,9 +3,11 @@ import { RedisClientType } from "redis";
 import { RedisService } from "../../redis/redis.service.js";
 import { StreamsService } from "../../streams/streams.service.js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_INTERVAL_MS, WORKER_MIN_IDLE_TIME, moveToDLQScript, WORKER_MAX_ATTEMPTS, TASKS_DLQ_STREAM_NAME } from "../constants/worker.constants.js";
+import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_INTERVAL_MS, WORKER_MIN_IDLE_TIME, WORKER_MAX_ATTEMPTS, TASKS_DLQ_STREAM_NAME } from "../constants/worker.constants.js";
 import { randomUUID } from "node:crypto";
-import { StreamEntry } from "../../streams/interfaces/stream-entry.interface.js";
+import { DLQEntry } from "../../streams/interfaces/dlq-entry.interface.js";
+import { moveToDLQScript } from "../constants/move-to-dlq.lua.js";
+import { StreamMessage } from "../../streams/interfaces/stream-message.interface.js";
 
 @Injectable()
 export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
@@ -27,7 +29,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
         })
     }
 
-    private async handleMessage({ id, message }: any) {
+    private async handleMessage({ id, message }: StreamMessage) {
         try {
             this.logger.log({
                 type: message.type,
@@ -37,7 +39,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
             this.logger.error({ err, messageId: id }, 'Failed to process message')
             const attempts = await this.getDeliveryCount(id)
 
-            if (attempts && attempts >= WORKER_MAX_ATTEMPTS) {
+            if (attempts !== null && attempts >= WORKER_MAX_ATTEMPTS) {
                 await this.moveToDLQ({
                     attempts: String(attempts),
                     error: err instanceof Error ? err.message : 'Unknown error',
@@ -58,6 +60,19 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
         )
     }
 
+    private async processBatch(messages: StreamMessage[]) {
+        for (const message of messages) {
+            try {
+                await this.handleMessage(message)
+            } catch (error) {
+                this.logger.error({
+                    error,
+                    messageId: message.id,
+                })
+            }
+        }
+    }
+
     private async readMessages() {
         const streamEntries = await this.consumer.xReadGroup(
             WORKER_STREAM_GROUP_NAME,
@@ -67,9 +82,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
         )
 
         for (const stream of streamEntries ?? []) {
-            for (const reply of stream.messages) {
-                await this.handleMessage(reply)
-            }
+            await this.processBatch(stream.messages)
         }
     }
 
@@ -88,9 +101,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
             cursor = nextId
 
-            for (const reply of messages) {
-                await this.handleMessage(reply)
-            }
+            await this.processBatch(messages as StreamMessage[])
         } while (cursor !== '0-0' && this.running)
 
         this.lastClaimAt = Date.now()
@@ -126,7 +137,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
         return pending?.deliveriesCounter ?? null
     }
 
-    private async moveToDLQ(entry: StreamEntry): Promise<void> {
+    private async moveToDLQ(entry: DLQEntry): Promise<void> {
         await this.consumer.eval(moveToDLQScript, {
             keys: [
                 TASKS_STREAM_NAME,
@@ -135,7 +146,8 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
             arguments: [
                 WORKER_STREAM_GROUP_NAME,
                 entry.originalId,
-                JSON.stringify(entry)
+                JSON.stringify(entry),
+                this.consumerId
             ]
         })
     }
