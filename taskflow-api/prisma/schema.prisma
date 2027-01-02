@@ -175,6 +175,8 @@ model OutboxEvent {
   publishedAt DateTime? @map("published_at") @db.Timestamptz
   attempts    Int       @default(0) @db.SmallInt
   lastError   String?   @map("last_error") @db.Text
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz
+  lockToken   String?   @map("lock_token") @db.Uuid
 
   @@index([createdAt], where: { publishedAt: null })
   @@map("outbox_events")
