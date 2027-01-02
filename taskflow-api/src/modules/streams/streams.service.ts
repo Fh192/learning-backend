@@ -1,20 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { RedisService } from '../redis/redis.service.js';
 
 
 @Injectable()
 export class StreamsService {
-    private readonly logger = new Logger(StreamsService.name)
-
     constructor(private readonly redis: RedisService) { }
 
     async publish<T>(
         stream: string,
         type: string,
+        eventId: string,
         payload: T,
     ): Promise<string> {
         return this.redis.client.xAdd(stream, '*', {
             type,
+            eventId,
             payload: JSON.stringify(payload)
         })
     }

@@ -39,7 +39,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
             switch (type) {
                 case TASK_CREATED_EVENT:
-                    await this.handleTaskCreated(id, payload)
+                    await this.handleTaskCreated(message.eventId, payload)
                     break
                 default:
                     this.logger.log({ type, payload })
@@ -54,6 +54,7 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
                     error: err instanceof Error ? err.message : 'Unknown error',
                     failedAt: new Date().toISOString(),
                     originalId: id,
+                    eventId: message.eventId,
                     payload: message.payload,
                     type: message.type
                 })

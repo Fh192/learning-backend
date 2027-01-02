@@ -28,9 +28,50 @@ export class OutboxService {
                 lock_token = ${token},
                 attempts = attempts + 1
             WHERE id IN (SELECT id FROM selected_events)
-            RETURNING id, stream, type, payload
+            RETURNING 
+                id, 
+                stream, 
+                type, 
+                payload,
+                lock_token AS "lockToken",
+                attempts
         `
 
         return events
+    }
+
+    async markPublished(
+        id: string,
+        lockToken: string,
+    ): Promise<boolean> {
+        const { count } = await this.prisma.outboxEvent.updateMany({
+            where: { id, lockToken, publishedAt: null },
+            data: { lockToken: null, lockedUntil: null, publishedAt: new Date() }
+        })
+
+        return count === 1
+    }
+
+    async markFailed(
+        id: string,
+        lockToken: string,
+        attempts: number,
+        error: unknown,
+    ): Promise<boolean> {
+        const delay = Math.min(
+            1000 * 2 ** (attempts - 1),
+            60_000,
+        )
+
+        const { count } = await this.prisma.outboxEvent.updateMany({
+            where: { id, lockToken, publishedAt: null },
+            data: {
+                lockToken: null,
+                lockedUntil: new Date(Date.now() + delay),
+                lastError: error instanceof Error ? error.message : null
+            }
+        })
+
+        return count === 1
     }
 }

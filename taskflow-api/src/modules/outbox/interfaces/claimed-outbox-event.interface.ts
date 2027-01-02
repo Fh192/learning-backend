@@ -1,8 +1,10 @@
-import { JsonValue } from "../../../generated/prisma/internal/prismaNamespace.js"
+import { Prisma } from "../../../generated/prisma/client.js"
 
 export interface ClaimedOutboxEvent {
     id: string
     stream: string
     type: string
-    payload: JsonValue
+    payload: Prisma.JsonValue
+    lockToken: string
+    attempts: number
 }
