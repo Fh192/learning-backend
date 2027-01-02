@@ -7,7 +7,8 @@ import { MembershipRole, Prisma } from '../../generated/prisma/client.js';
 import { OffsetPaginationDto } from '../../common/dto/pagination.dto.js';
 import { StreamsService } from '../streams/streams.service.js';
 import { tryCatch } from '../../common/utils/tryCatch.js';
-import { TASKS_STREAM_NAME } from './constants/worker.constants.js';
+import { TASK_CREATED_EVENT, TASKS_STREAM_NAME } from './constants/worker.constants.js';
+import { TaskCreatedNotification } from '../notifications/interfaces/task-created-notification.interface.js';
 
 const managerRoles = [MembershipRole.ADMIN, MembershipRole.OWNER];
 
@@ -119,11 +120,11 @@ export class TasksService {
       }
     });
 
-    const [, streamError] = await tryCatch(this.streams.publish(TASKS_STREAM_NAME, 'task.created', {
+    const [, streamError] = await tryCatch(this.streams.publish(TASKS_STREAM_NAME, TASK_CREATED_EVENT, {
       taskId: task.id,
       creatorId: task.creatorId,
       assigneeId: task.assigneeId,
-    }))
+    } satisfies TaskCreatedNotification))
 
     if (streamError) {
       this.logger.error(streamError)

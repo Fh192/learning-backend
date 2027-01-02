@@ -3,11 +3,13 @@ import { RedisClientType } from "redis";
 import { RedisService } from "../../redis/redis.service.js";
 import { StreamsService } from "../../streams/streams.service.js";
 import { setTimeout as sleep } from "node:timers/promises";
-import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_INTERVAL_MS, WORKER_MIN_IDLE_TIME, WORKER_MAX_ATTEMPTS, TASKS_DLQ_STREAM_NAME } from "../constants/worker.constants.js";
+import { WORKER_STREAM_GROUP_NAME, TASKS_STREAM_NAME, WORKER_AUTO_CLAIM_INTERVAL_MS, WORKER_MIN_IDLE_TIME, WORKER_MAX_ATTEMPTS, TASKS_DLQ_STREAM_NAME, TASK_CREATED_EVENT } from "../constants/worker.constants.js";
 import { randomUUID } from "node:crypto";
 import { DLQEntry } from "../../streams/interfaces/dlq-entry.interface.js";
 import { moveToDLQScript } from "../constants/move-to-dlq.lua.js";
 import { StreamMessage } from "../../streams/interfaces/stream-message.interface.js";
+import { NotificationsService } from "../../notifications/notifications.service.js";
+import { TaskCreatedNotification } from "../../notifications/interfaces/task-created-notification.interface.js";
 
 @Injectable()
 export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
@@ -21,7 +23,8 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
     constructor(
         private readonly redis: RedisService,
-        private readonly streams: StreamsService
+        private readonly streams: StreamsService,
+        private readonly notifications: NotificationsService
     ) {
         this.consumer = this.redis.client.duplicate()
         this.consumer.on('error', (err) => {
@@ -31,10 +34,17 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
     private async handleMessage({ id, message }: StreamMessage) {
         try {
-            this.logger.log({
-                type: message.type,
-                payload: JSON.parse(message.payload)
-            })
+            const payload = JSON.parse(message.payload)
+
+            switch (message.type) {
+                case TASK_CREATED_EVENT:
+                    return this.handleTaskCreated(id, payload)
+                default:
+                    this.logger.log({
+                        type: message.type,
+                        payload: JSON.parse(message.payload)
+                    })
+            }
         } catch (err) {
             this.logger.error({ err, messageId: id }, 'Failed to process message')
             const attempts = await this.getDeliveryCount(id)
@@ -57,6 +67,16 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
             TASKS_STREAM_NAME,
             WORKER_STREAM_GROUP_NAME,
             id
+        )
+    }
+
+    private async handleTaskCreated(id: string, payload: TaskCreatedNotification) {
+        if (!payload.assigneeId) return
+
+        await this.notifications.createTaskAssignedNotification(
+            `${TASKS_STREAM_NAME}:${id}`,
+            payload.taskId,
+            payload.assigneeId
         )
     }
 
