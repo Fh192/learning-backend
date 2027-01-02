@@ -153,11 +153,11 @@ model Session {
 
 model Notification {
   id        String           @id @default(uuid(7)) @db.Uuid
-  eventId   String           @unique @map("event_id") @db.Uuid
+  eventId   String           @unique @map("event_id") @db.Text
   userId    String           @map("user_id") @db.Uuid
-  user      User             @relation(fields: [userId], references: [id])
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   taskId    String           @map("task_id") @db.Uuid
-  task      Task             @relation(fields: [taskId], references: [id])
+  task      Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
   type      NotificationType
   isRead    Boolean          @default(false) @map("is_read") @db.Boolean
   createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz

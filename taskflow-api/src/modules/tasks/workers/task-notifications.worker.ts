@@ -38,7 +38,8 @@ export class TaskNotificationsWorker implements OnModuleInit, OnModuleDestroy {
 
             switch (message.type) {
                 case TASK_CREATED_EVENT:
-                    return this.handleTaskCreated(id, payload)
+                    await this.handleTaskCreated(id, payload)
+                    break
                 default:
                     this.logger.log({
                         type: message.type,
